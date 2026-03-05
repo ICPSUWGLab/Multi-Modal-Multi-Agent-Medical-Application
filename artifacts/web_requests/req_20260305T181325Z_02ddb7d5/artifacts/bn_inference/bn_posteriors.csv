@@ -1,2 +1,0 @@
-person_id,target_col,pred_state,pred_prob,evidence_used,n_evidence,p_target_0
-pid-77,target,0,1.0,"{""m1_confidence"": 1, ""m2_confidence"": 1}",2,1.0

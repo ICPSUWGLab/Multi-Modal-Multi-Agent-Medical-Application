@@ -22,10 +22,10 @@
     }
   ],
   "explanatory_images": {
-    "bn_overlay_png": "artifacts/web_requests/req_20260305T190408Z_9d531023/artifacts/bn_inference/bn_graph_inference_overlay_4751.png",
-    "bn_structure_png": "artifacts/web_requests/req_20260305T190408Z_9d531023/artifacts/bn_inference/bn_graph_inference_structure.png",
-    "association_heatmap_png": "artifacts/web_requests/req_20260305T190408Z_9d531023/artifacts/corr_matrix/heatmap_association_all.png",
-    "cvar_distribution_png": "artifacts/web_requests/req_20260305T190408Z_9d531023/artifacts/cvar/confidence/cvar_distribution_global.png",
-    "cvar_by_model_png": "artifacts/web_requests/req_20260305T190408Z_9d531023/artifacts/cvar/confidence/cvar_empirical_by_model.png"
+    "bn_overlay_png": "artifacts/web_requests/req_20260305T190857Z_0100d339/artifacts/bn_inference/bn_graph_inference_overlay_4751.png",
+    "bn_structure_png": "artifacts/web_requests/req_20260305T190857Z_0100d339/artifacts/bn_inference/bn_graph_inference_structure.png",
+    "association_heatmap_png": "artifacts/web_requests/req_20260305T190857Z_0100d339/artifacts/corr_matrix/heatmap_association_all.png",
+    "cvar_distribution_png": "artifacts/web_requests/req_20260305T190857Z_0100d339/artifacts/cvar/confidence/cvar_distribution_global.png",
+    "cvar_by_model_png": "artifacts/web_requests/req_20260305T190857Z_0100d339/artifacts/cvar/confidence/cvar_empirical_by_model.png"
   }
 }

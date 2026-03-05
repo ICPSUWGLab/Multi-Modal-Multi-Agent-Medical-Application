@@ -1,0 +1,16 @@
+step=04_bn_inference
+command=C:\Users\cpslab\anaconda3\python.exe C:\Users\cpslab\Downloads\Alex\scripts\infer_bn_from_outputs.py --csv C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\csv\person_models_wide.csv --bn_model .\artifacts\bn\bn_model.pkl --reference_csv .\artifacts\csv\person_models_wide.csv --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\bn_inference --evidence_suffix confidence
+returncode=0
+--- STDOUT ---
+[11:40:30] Input CSV=C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\csv\person_models_wide.csv
+[11:40:30] Reference CSV=C:\Users\cpslab\Downloads\Alex\artifacts\csv\person_models_wide.csv
+[11:40:30] BN model=C:\Users\cpslab\Downloads\Alex\artifacts\bn\bn_model.pkl
+[11:40:30] Rows to infer=1
+[11:40:30] Evidence columns used (2): ['m1_confidence', 'm2_confidence']
+[11:40:31] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\bn_inference\bn_graph_inference_structure.png
+[11:40:31] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\bn_inference\bn_posteriors.csv
+[11:40:31] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\bn_inference\bn_posteriors.json
+[11:40:31] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T164015Z_182a1be5\artifacts\bn_inference\bn_inference_discretizers.json
+[11:40:31] Overlay graphs written: 1
+
+--- STDERR ---

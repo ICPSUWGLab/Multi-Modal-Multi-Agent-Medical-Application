@@ -1,0 +1,21 @@
+{
+  "csv": "C:\\Users\\cpslab\\Downloads\\Trinidad\\Summer2025\\models_eval\\datasets\\Alzheimer's Disease Dataset\\Alzheimer's Disease Dataset.zip",
+  "slug": "alzheimer_s_disease_dataset",
+  "rows_train": 1826,
+  "rows_test": 323,
+  "metrics": {
+    "Accuracy": 0.9442724458204335,
+    "Precision": 0.9444444444444444,
+    "Recall": 0.8947368421052632,
+    "F1": 0.918918918918919,
+    "Specificity": 0.9712918660287081
+  },
+  "target": "Diagnosis",
+  "target_requested": "Diagnosis",
+  "target_resolved": "Diagnosis",
+  "test_size": 0.15,
+  "train_frac": 1.0,
+  "train_max_rows": 0,
+  "rf_n_estimators": 400,
+  "random_state": 42
+}

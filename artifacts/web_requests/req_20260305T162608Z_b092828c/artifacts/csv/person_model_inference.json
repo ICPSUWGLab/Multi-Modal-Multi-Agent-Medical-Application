@@ -1,0 +1,35 @@
+{
+  "row_count": 2,
+  "rows": [
+    {
+      "person_id": "4751",
+      "model_slug": "alzheimer_s_disease_dataset",
+      "model_prefix": "m2",
+      "model_name": "alzheimer_s_disease_dataset.pkl",
+      "model_type": "tabular",
+      "record_id": "alzheimer_s_disease_dataset::row_0",
+      "true_label": 0,
+      "pred_label": 0,
+      "confidence": 0.9525,
+      "p_true": 0.9525,
+      "margin": 0.905,
+      "sc": 0.9525,
+      "correct": 1
+    },
+    {
+      "person_id": "4751",
+      "model_slug": "alzheimers_prediction_dataset_global",
+      "model_prefix": "m4",
+      "model_name": "alzheimers_prediction_dataset_global.pkl",
+      "model_type": "tabular",
+      "record_id": "alzheimers_prediction_dataset_global::row_0",
+      "true_label": 0,
+      "pred_label": 0,
+      "confidence": 0.7925,
+      "p_true": 0.7925,
+      "margin": 0.585,
+      "sc": 0.7925,
+      "correct": 1
+    }
+  ]
+}

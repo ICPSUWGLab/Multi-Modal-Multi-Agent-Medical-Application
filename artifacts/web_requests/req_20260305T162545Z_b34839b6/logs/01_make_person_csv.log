@@ -1,0 +1,21 @@
+step=01_make_person_csv
+command=python C:\Users\cpslab\Downloads\Alex\scripts\make_person_csv.py --person_manifest C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T162545Z_b34839b6\artifacts\csv\person_manifest.csv --person_id 4758 --models_dir models --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T162545Z_b34839b6\artifacts\csv --allow_missing_target
+returncode=0
+--- STDOUT ---
+[11:25:50] [INFO] Loaded manifest: C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T162545Z_b34839b6\artifacts\csv\person_manifest.csv shape=(1, 10)
+[11:25:50] [INFO] Evaluating a single person_id=4758
+[11:25:50] [INFO] Models root: C:\Users\cpslab\Downloads\Alex\models
+[11:25:50] [INFO] Found 4 unique model slug(s) under C:\Users\cpslab\Downloads\Alex\models: m1=alzheimer_mri_4_classes_dataset, m2=alzheimer_s_disease_dataset, m3=alzheimer_s_disease_multiclass_images_dataset, m4=alzheimers_prediction_dataset_global
+[11:25:50] [INFO] [alzheimer_mri_4_classes_dataset] mapping error for one or more people: Could not map model 'alzheimer_mri_4_classes_dataset.pt' to a manifest datum.. Further mapping-error logs for this model are suppressed.
+[11:25:51] [INFO] [alzheimer_s_disease_dataset] expected_features=33 (sample: ADL, Age, AlcoholConsumption, BMI, BehavioralProblems, CardiovascularDisease, CholesterolHDL, CholesterolLDL, CholesterolTotal, CholesterolTriglycerides ...)
+[11:25:51] [INFO] [alzheimer_s_disease_dataset] SCHEMA CHECK: extra (ignored) columns: PatientID. Further schema-extra logs for this model are suppressed.
+[11:25:51] [INFO] [alzheimer_s_disease_multiclass_images_dataset] mapping error for one or more people: Could not map model 'alzheimer_s_disease_multiclass_images_dataset.pt' to a manifest datum.. Further mapping-error logs for this model are suppressed.
+[11:25:52] [INFO] [alzheimers_prediction_dataset_global] expected_features=24 (sample: Age, Air Pollution Exposure, Alcohol Consumption, BMI, Cholesterol Level, Cognitive Test Score, Country, Depression Level, Diabetes, Dietary Habits ...)
+[11:25:52] [INFO] [alzheimers_prediction_dataset_global] SCHEMA CHECK: extra (ignored) columns: PatientID. Further schema-extra logs for this model are suppressed.
+[11:25:52] [INFO] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T162545Z_b34839b6\artifacts\csv\person_models_wide.csv shape=(1, 22)
+[11:25:52] [INFO] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T162545Z_b34839b6\artifacts\csv\person_model_inference.json rows=2
+[11:25:52] [INFO] Saved person_model_prefix_map.json.
+[11:25:52] [SUMMARY] model_outputs total=2 across 2/4 model(s)
+[11:25:52] [SUMMARY] Rows with any non-null metrics per prefix -> m1_:0/1 | m2_:1/1 | m3_:0/1 | m4_:1/1
+
+--- STDERR ---

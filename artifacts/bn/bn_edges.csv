@@ -1,0 +1,13 @@
+u,v
+m1_confidence,m1_margin
+m1_confidence,m1_sc
+m1_margin,m1_sc
+m1_margin,m1_p_true
+m1_sc,m1_p_true
+m2_confidence,m2_p_true
+m2_confidence,m2_margin
+m2_p_true,m2_margin
+m2_p_true,m2_sc
+m2_margin,m2_sc
+m1_confidence,target
+m2_confidence,target

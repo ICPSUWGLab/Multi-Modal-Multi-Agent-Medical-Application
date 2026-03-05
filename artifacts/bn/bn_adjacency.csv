@@ -1,0 +1,10 @@
+,target,m1_confidence,m1_p_true,m1_margin,m1_sc,m2_confidence,m2_p_true,m2_margin,m2_sc
+target,0,0,0,0,0,0,0,0,0
+m1_confidence,1,0,0,1,1,0,0,0,0
+m1_p_true,0,0,0,0,0,0,0,0,0
+m1_margin,0,0,1,0,1,0,0,0,0
+m1_sc,0,0,1,0,0,0,0,0,0
+m2_confidence,1,0,0,0,0,0,1,1,0
+m2_p_true,0,0,0,0,0,0,0,1,1
+m2_margin,0,0,0,0,0,0,0,0,1
+m2_sc,0,0,0,0,0,0,0,0,0

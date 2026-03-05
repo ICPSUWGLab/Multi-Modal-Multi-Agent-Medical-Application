@@ -1,0 +1,23 @@
+step=03_corr_matrix
+command=C:\Users\cpslab\anaconda3\python.exe C:\Users\cpslab\Downloads\Alex\scripts\make_corr_matrix.py --csv C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\csv\person_models_wide.csv --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\corr_matrix
+returncode=0
+--- STDOUT ---
+[13:59:49] Loaded C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\csv\person_models_wide.csv rows=1 cols=12
+[13:59:49] [person_models_wide.csv] shape=(1, 12) | columns(12): person_id, target, m1_confidence, m1_correct, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_correct, m2_p_true, m2_margin, m2_sc
+[13:59:49] Moved 3 binary/boolean column(s) to categorical: target, m1_correct, m2_correct
+[13:59:49] Detected numeric=8 categorical=4
+[13:59:49] Numeric sample: m1_confidence, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_p_true, m2_margin, m2_sc
+[13:59:49] Categorical sample: person_id, target, m1_correct, m2_correct
+[13:59:49] Dropping 8 numeric column(s) with all-NaN or zero variance: m1_confidence, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_p_true, m2_margin, m2_sc
+[13:59:49] No numeric columns remain after filtering; skipped numeric correlations.
+[13:59:50] [plot] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\corr_matrix\heatmap_cramersV_categorical.png
+[13:59:50] Saved CramÃ©r's V matrix and heatmap.
+[13:59:50] [plot] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\corr_matrix\heatmap_association_all.png
+[13:59:50] Saved unified association matrix and heatmap.
+[13:59:50] All done. Outputs in: C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185940Z_829d50d0\artifacts\corr_matrix
+
+--- STDERR ---
+C:\Users\cpslab\Downloads\Alex\pipeline\make_corr_matrix.py:164: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+  fig.show()
+C:\Users\cpslab\Downloads\Alex\pipeline\make_corr_matrix.py:164: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+  fig.show()

@@ -1,0 +1,16 @@
+{
+  "zip": "C:\\Users\\cpslab\\Downloads\\Trinidad\\Summer2025\\models_eval\\datasets\\Alzheimer MRI 4 classes dataset\\Alzheimer MRI 4 classes dataset.zip",
+  "slug": "alzheimer_mri_4_classes_dataset",
+  "classes": [
+    "MildDemented",
+    "ModerateDemented",
+    "NonDemented",
+    "VeryMildDemented"
+  ],
+  "test_metrics": {
+    "Accuracy": 0.5885416666666666,
+    "Precision": 0.5099929850189182,
+    "Recall": 0.4224224857853589,
+    "F1": 0.4155869866928766
+  }
+}

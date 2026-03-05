@@ -1,0 +1,21 @@
+{
+  "csv": "C:\\Users\\cpslab\\Downloads\\Trinidad\\Summer2025\\models_eval\\datasets\\Alzheimer's Prediction Dataset (Global)\\Alzheimers Prediction Dataset (Global).zip",
+  "slug": "alzheimers_prediction_dataset_global",
+  "rows_train": 63140,
+  "rows_test": 11143,
+  "metrics": {
+    "Accuracy": 0.7263753028807323,
+    "Precision": 0.6800739713361073,
+    "Recall": 0.638593444757977,
+    "F1": 0.6586812940781372,
+    "Specificity": 0.7882496940024479
+  },
+  "target": "Alzheimer\u2019s Diagnosis",
+  "target_requested": "Alzheimer\u2019s Diagnosis",
+  "target_resolved": "Alzheimer\u2019s Diagnosis",
+  "test_size": 0.15,
+  "train_frac": 1.0,
+  "train_max_rows": 0,
+  "rf_n_estimators": 400,
+  "random_state": 42
+}

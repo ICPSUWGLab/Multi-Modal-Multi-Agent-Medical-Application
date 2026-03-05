@@ -1,0 +1,12 @@
+step=01_make_person_csv
+command=python C:\Users\cpslab\Downloads\Alex\scripts\make_person_csv.py --person_manifest C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185855Z_07eca1a4\artifacts\csv\person_manifest.csv --person_id 4751 --models_dir models --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T185855Z_07eca1a4\artifacts\csv --allow_missing_target
+returncode=1
+--- STDOUT ---
+
+--- STDERR ---
+Traceback (most recent call last):
+  File "C:\Users\cpslab\Downloads\Alex\scripts\make_person_csv.py", line 14, in <module>
+    from pipeline.make_person_csv import main
+  File "C:\Users\cpslab\Downloads\Alex\pipeline\make_person_csv.py", line 10, in <module>
+    import numpy as np
+ModuleNotFoundError: No module named 'numpy'

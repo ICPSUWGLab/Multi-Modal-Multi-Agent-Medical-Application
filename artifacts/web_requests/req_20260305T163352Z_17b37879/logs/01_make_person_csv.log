@@ -1,0 +1,10 @@
+step=01_make_person_csv
+command=python C:\Users\cpslab\Downloads\Alex\pipeline\make_person_csv.py --person_manifest C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T163352Z_17b37879\artifacts\csv\person_manifest.csv --person_id pid-77 --models_dir models --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T163352Z_17b37879\artifacts\csv --allow_missing_target
+returncode=1
+--- STDOUT ---
+
+--- STDERR ---
+Traceback (most recent call last):
+  File "C:\Users\cpslab\Downloads\Alex\pipeline\make_person_csv.py", line 48, in <module>
+    from shared.artifact_contracts import (
+ModuleNotFoundError: No module named 'shared'

@@ -1,0 +1,13 @@
+,m1_confidence,m1_p_true,m1_margin,m1_sc,m2_confidence,m2_p_true,m2_margin,m2_sc,person_id,target,m1_correct,m2_correct
+m1_confidence,,,,,,,,,,,,
+m1_p_true,,,,,,,,,,,,
+m1_margin,,,,,,,,,,,,
+m1_sc,,,,,,,,,,,,
+m2_confidence,,,,,,,,,,,,
+m2_p_true,,,,,,,,,,,,
+m2_margin,,,,,,,,,,,,
+m2_sc,,,,,,,,,,,,
+person_id,,,,,,,,,1.0,0.0,0.0,0.0
+target,,,,,,,,,0.0,1.0,0.0,0.0
+m1_correct,,,,,,,,,0.0,0.0,1.0,0.0
+m2_correct,,,,,,,,,0.0,0.0,0.0,1.0

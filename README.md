@@ -1,268 +1,468 @@
-## One command to run full pipeline
+# Web Upload Inference Service
 
-Run from `Summer2025/models_eval`:
+## 1) Request to response
 
-```bash
-python scripts/run_full_pipeline.py
-```
+### Step A: Client sends multipart form upload
 
-On Windows, if `python` on PATH points to Microsoft Store aliases, use the launcher wrapper from the models_eval root:
+Endpoint: `POST /infer/upload`
 
-```bat
-run_full_pipeline.cmd
-```
+Accepted upload field patterns:
 
-This command initiates the full flow:
+- Any field whose name starts with `csv` is treated as a CSV upload.
+- Any field whose name starts with `img` or `image` is treated as an image upload.
+- Optional text field `person_id` can be supplied.
 
-1) Train tabular models (`train_csv_models.py`)
-2) Train image models (`train_image_models.py`)
-3) Build person manifest (`make_person_manifest.py`)
-4) Generate per-person long/wide model outputs (`make_person_csv.py`)
-5) Build correlation/association outputs (`make_corr_matrix.py`)
-6) Learn Bayesian network + BN artifacts (`learn_ bayesian_network.py`)
+### Step B: API collects and classifies inputs
 
-Useful flags:
+Module: `api/web_inference_api.py`
 
-```bash
-python scripts/run_full_pipeline.py --dry_run
-python scripts/run_full_pipeline.py --skip_image_train
-python scripts/run_full_pipeline.py --skip_corr --skip_bn
-python scripts/run_full_pipeline.py --image_epochs 5 --image_batch_size 16
-python scripts/run_full_pipeline.py --use_pretrained_models --pretrained_models_dir datasets
-```
+- Parses form data.
+- Builds normalized upload objects (`field_name`, `filename`, `payload`).
+- Sends the upload sets to the orchestrator.
+- Returns HTTP 400 for validation errors (`ValueError`), HTTP 500 for runtime/internal errors.
 
-Windows wrapper examples:
+### Step C: Orchestrator creates request scoped workspace
 
-```bat
-run_full_pipeline.cmd --dry_run
-run_full_pipeline.cmd --skip_image_train
-run_full_pipeline.cmd --use_pretrained_models --pretrained_models_dir datasets
-```
+Module: `pipeline/web_inference_orchestrator.py`
 
-By default, the program uses the existing Alzheimer dataset ZIPs already referenced by the project scripts. It also syncs trained tabular model files (`.pkl`/`.joblib`) into `datasets/` before `make_person_csv.py` so model discovery works with the current `--models_dir datasets` convention.
+For each call, a new request directory is created under:
 
-## Use with preexisting models
+- `artifacts/web_requests/<request_id>/`
 
-You can run the pipeline without retraining by using preexisting model artifacts:
+Subdirectories are created for:
 
-```bash
-python scripts/run_full_pipeline.py \
-  --use_pretrained_models \
-  --pretrained_models_dir datasets \
-  --dry_run
-```
+- `inputs/`
+- `artifacts/csv/`
+- `artifacts/cvar/confidence/`
+- `artifacts/corr_matrix/`
+- `artifacts/bn_inference/`
+- `logs/`
 
-Process Flow:
+### Step D: Input staging and validation
 
-- Skips tabular model training (`train_csv_models.py`)
-- Skips image model training (`train_image_models.py`)
-- Skips tabular model sync into `datasets/`
-- Continues with manifest creation, person-level scoring, corr matrix, and BN learning using models discovered under `--pretrained_models_dir` (or `--models_dir`)
+CSV handling:
 
-If your pretrained models are stored outside `datasets/`, point `--pretrained_models_dir` to that folder.
+- Each uploaded CSV is written into `inputs/`.
+- Each CSV must contain exactly one row.
 
-## Path policy
+Image handling:
 
-- Prefer relative paths rooted at `Summer2025/models_eval`.
-- All scripts resolve input paths through `path_policy.py`.
-- Output directories are created via shared helpers and default under `artifacts/`.
-- Manifest-stored file paths are normalized to portable `/` separators.
+- Direct image files are accepted (`.jpg`, `.jpeg`, `.png`, `.bmp`, `.gif`, `.tif`, `.tiff`, `.webp`).
+- ZIP uploads are accepted; the first extracted image is used.
 
-## Web upload inference API (single-person upload, pretrained models)
+Person ID resolution:
 
-This project now includes a lightweight API entrypoint for web interfaces that need
-inference-only processing for a **single person upload** using pretrained models.
+- Priority:
+  1. explicit `person_id` field,
+  2. first non-empty identifier from uploaded CSV columns (`person_id`, `PatientID`, etc.),
+  3. generated fallback ID (`upload_<8hex>`).
 
-Input contract for the upload:
+### Step E: Model discovery and model assignment
 
-- 2 tabular files (matching the two tabular model schemas)
-- 2 image inputs (matching the two image model families)
+Model root is controlled by `--models_dir` (default `models`).
 
-Row-count behavior:
+Discovery behavior:
 
-- Each uploaded CSV must contain **exactly 1 row**.
+- Tabular models: `.pkl`, `.joblib`
+- Image models: `.pt`, `.pth`
+- Search locations: model root and one directory level below it.
 
-Script:
+Assignment behavior:
 
-- `scripts/web_inference_api.py`
+- CSV uploads are matched to tabular model slugs using expected column overlap.
+- Image uploads are assigned across discovered image model slugs.
 
-What it does per request:
+### Step F: Manifest generation
 
-1) Accept two tabular CSV uploads (`csv1`, `csv2`) and two image uploads (`img1`, `img2`).
-2) Build a request-scoped manifest.
-3) Run targetless per-person scoring using pretrained models (`make_person_csv.py --allow_missing_target`).
-4) Run confidence-only CVaR (`cvar.py --metric_suffix confidence`).
-5) Run correlation/association artifacts (`make_corr_matrix.py`).
-6) Run pretrained BN inference from model-output evidence only (`infer_bn_from_outputs.py`) with no BN retraining.
-7) Return artifact paths and create a ZIP bundle for download.
-
-### Install API dependencies
-
-```bash
-pip install fastapi uvicorn python-multipart
-```
-
-For BN inference endpoints/scripts, install:
-
-```bash
-pip install pgmpy
-```
-
-### Start the API
-
-Run from `Summer2025/models_eval`:
-
-```bash
-python scripts/web_inference_api.py --host 127.0.0.1 --port 8000
-```
-
-Optional flags:
-
-- `--python` Python executable used for subprocess pipeline scripts.
-- `--models_dir` pretrained models root (default: `datasets`).
-- `--bn_model` pretrained BN model file (default: `artifacts/bn/bn_model.pkl`).
-- `--bn_reference_csv` reference CSV for BN evidence discretization (default: `artifacts/csv/person_models_wide.csv`).
-- `--requests_root` root for request-scoped outputs (default: `artifacts/web_requests`).
-
-### Endpoints
-
-- `GET /health`
-- `POST /infer/upload`
-
-`POST /infer/upload` expects multipart form files:
-
-- `csv1`: tabular CSV with exactly 1 row
-- `csv2`: tabular CSV with exactly 1 row
-- `img1`: image file or ZIP of images for image model family #1
-- `img2`: image file or ZIP of images for image model family #2
-
-Behavior notes:
-
-- If `person_id` is missing, it is auto-injected.
-- `csv1` and `csv2` must resolve to the same `person_id` set.
-- Upload flow is inference-only (pretrained models + pretrained BN inference).
-- No training or BN relearning is executed in this API path.
-
-### Example request (PowerShell)
-
-```powershell
-curl.exe -X POST "http://127.0.0.1:8000/infer/upload" ^
-  -F "csv1=@input_csv1.csv" ^
-  -F "csv2=@input_csv2.csv" ^
-  -F "img1=@input_img1.zip" ^
-  -F "img2=@input_img2.zip"
-```
-
-Response includes:
-
-- request id/time
-- uploaded row counts per CSV and internal record count
-- relative artifact paths
-- bundle zip path
-
-Primary generated artifacts per request:
+The orchestrator writes a one-row request manifest to:
 
 - `artifacts/csv/person_manifest.csv`
-- `artifacts/csv/person_models_wide.csv`
-- `artifacts/cvar/confidence/cvar_summary.{csv,json}`
-- `artifacts/corr_matrix/association_matrix_all.csv`
-- `artifacts/bn_inference/bn_posteriors.{csv,json}`
-- `artifacts/bn_inference/bn_graph_inference_structure.png`
-- `artifacts/bn_inference/bn_graph_inference_overlay_<person_id>.png`
-- `artifacts_bundle.zip`
 
-## BN inference from model outputs (standalone)
+This manifest points to staged CSV/image inputs with model-specific keys expected by scoring.
 
-Script:
+### Step G: Server executes the inference pipeline steps
 
-- `scripts/infer_bn_from_outputs.py`
+The orchestrator runs these subprocess steps in order:
 
-Purpose:
+1. `scripts/make_person_csv.py`
+2. `scripts/cvar.py --metric_suffix confidence`
+3. `scripts/make_corr_matrix.py`
+4. `scripts/infer_bn_from_outputs.py`
 
-- Load a pretrained BN (`bn_model.pkl`).
-- Consume request-time `person_models_wide.csv`.
-- Use selected model-output evidence columns (default: `mN_confidence`).
-- Produce per-person target posteriors without retraining BN.
-- Render inference-time BN graph artifacts:
-  - static pretrained BN structure graph
-  - request overlay graph with evidence states + posterior summary
+For each step, stdout/stderr are captured in:
+
+- `logs/01_make_person_csv.log`
+- `logs/02_cvar_confidence.log`
+- `logs/03_corr_matrix.log`
+- `logs/04_bn_inference.log`
+
+If any step returns non-zero exit code, the request fails with a runtime error and the log path is included in the error message.
+
+### Step H: Final diagnosis and response shaping
+
+The orchestrator reads generated inference outputs and computes final diagnosis fields.
+
+Diagnosis source priority:
+
+1. `tabular_model_majority`
+2. `single_tabular_vote`
+3. `first_tabular_model`
+4. `bn_inference.pred_state`
+5. `unavailable`
+
+It then builds the client response containing:
+
+- `person_id`
+- `diagnosis`
+- `model_predictions`
+- `explanatory_images`
+
+The same payload is written to:
+
+- `artifacts/web_requests/<request_id>/result_summary.json`
+
+An archive is also generated at:
+
+- `artifacts/web_requests/<request_id>/artifacts_bundle.zip`
+
+---
+
+## 2) HTTP API contract
+
+### `GET /health`
+
+Returns:
+
+```json
+{
+  "status": "ok",
+  "config": {
+    "python_exe": "python",
+    "models_dir": "models",
+    "bn_model": "artifacts/bn/bn_model.pkl",
+    "bn_reference_csv": "artifacts/csv/person_models_wide.csv",
+    "requests_root": "artifacts/web_requests"
+  }
+}
+```
+
+### `POST /infer/upload`
+
+Request type: `multipart/form-data`
+
+Rules:
+
+- At least one file upload is required (CSV and/or image).
+- Any provided CSV must have exactly one row.
+- `person_id` is optional.
+
+Example response shape:
+
+```json
+{
+  "person_id": "4758",
+  "diagnosis": {
+    "alzheimers_yes_no": "yes",
+    "alzheimers_binary": 1,
+    "source": "first_tabular_model"
+  },
+  "model_predictions": [
+    {
+      "model_slug": "alzheimer_s_disease_dataset",
+      "model_name": "alzheimer_s_disease_dataset.pkl",
+      "model_type": "tabular",
+      "pred_label": 1,
+      "confidence": 0.8625,
+      "alzheimers_yes_no": "yes"
+    }
+  ],
+  "explanatory_images": {
+    "bn_overlay_png": "http://127.0.0.1:8000/infer/artifacts/<request_id>/bn_overlay_png",
+    "bn_structure_png": "http://127.0.0.1:8000/infer/artifacts/<request_id>/bn_structure_png",
+    "association_heatmap_png": "http://127.0.0.1:8000/infer/artifacts/<request_id>/association_heatmap_png",
+    "cvar_distribution_png": "http://127.0.0.1:8000/infer/artifacts/<request_id>/cvar_distribution_png",
+    "cvar_by_model_png": "http://127.0.0.1:8000/infer/artifacts/<request_id>/cvar_by_model_png"
+  }
+}
+```
+
+### `GET /infer/artifacts/{request_id}/{image_key}`
+
+Returns a generated explanatory image for a prior request.
+
+Allowed `image_key` values:
+
+- `bn_overlay_png`
+- `bn_structure_png`
+- `association_heatmap_png`
+- `cvar_distribution_png`
+- `cvar_by_model_png`
 
 Example:
 
-```bash
-python scripts/infer_bn_from_outputs.py \
-  --csv artifacts/csv/person_models_wide.csv \
-  --bn_model artifacts/bn/bn_model.pkl \
-  --reference_csv artifacts/csv/person_models_wide.csv \
-  --out_dir artifacts/bn_inference \
-  --evidence_suffix confidence
+```powershell
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/cvar_distribution_png" --output cvar_distribution_global.png
 ```
 
-## Shared helpers
+Error mapping:
 
-- `path_policy.py`
-  - `resolve_existing_path(...)`
-  - `resolve_output_dir(...)`
-  - `candidate_roots(...)`
-  - `to_portable(...)`
-- `artifact_contracts.py`
-  - canonical filenames:
-    - `person_manifest.csv`
-    - `manifest_coverage.csv`
-    - `person_models_wide.csv`
-    - `person_model_prefix_map.json`
-    - `metrics.json`
-    - `calibration_data.json`
-    - `reliability.png`
-  - schema checks:
-    - `require_columns(...)`
-    - `detect_model_metric_columns(...)`
+- HTTP 400: request/validation errors (missing uploads, malformed CSV, invalid image/zip, etc.)
+- HTTP 500: pipeline step failures or unexpected server errors
 
-## Recommended execution order
+---
 
-Run from `Summer2025/models_eval` for simplest relative paths.
+## 3) Run the server
 
-1) Build manifest
+### Environment setup (venv + requirements)
+
+From repo root:
 
 ```bash
-python scripts/make_person_manifest.py \
-  --out_dir artifacts/csv
+python -m venv .venv
 ```
 
-2) Evaluate per-person model outputs
+Activate virtual environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
 
 ```bash
-python scripts/make_person_csv.py \
-  --person_manifest artifacts/csv/person_manifest.csv \
-  --models_dir datasets \
-  --out_dir artifacts/csv
+source .venv/bin/activate
 ```
 
-3) Correlation/association report
+Install dependencies from [`requirements.txt`](requirements.txt):
 
 ```bash
-python scripts/make_corr_matrix.py \
-  --csv artifacts/csv/person_models_wide.csv \
-  --out_dir artifacts/corr_matrix
+pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-4) Bayesian network learning
+---
+
+Install dependencies (minimum practical set for this workflow):
 
 ```bash
-python "scripts/learn_ bayesian_network.py" \
-  --csv artifacts/csv/person_models_wide.csv \
-  --out_dir artifacts/bn
+pip install fastapi uvicorn python-multipart pandas numpy scipy matplotlib joblib pgmpy
 ```
 
-5) Reliability plot from tabular calibration
+Start API from repo root:
 
 ```bash
-python scripts/make_reliability_plot.py \
-  --calib_json artifacts/calibration_data.json \
-  --out_png artifacts/reliability.png
+python scripts/web_inference_api.py --host 127.0.0.1 --port 8000 --models_dir models --python python
 ```
 
-## Notes
+PowerShell (Windows, explicit interpreter path recommended):
 
-- `train_csv_models.py` now resolves dataset paths with shared policy and writes to normalized artifact roots.
-- `train_image_models.py` now resolves zip input and output directories using shared policy.
+```powershell
+$PY = "C:/Users/cpslab/anaconda3/envs/sample/python.exe"
+python scripts/web_inference_api.py --host 127.0.0.1 --port 8000 --models_dir models --python $PY
+```
+
+### API runtime options
+
+- `--host` (default: `127.0.0.1`)
+- `--port` (default: `8000`)
+- `--python` (default: `python`) - executable used by subprocess pipeline steps
+- `--models_dir` (default: `models`)
+- `--bn_model` (default: `artifacts/bn/bn_model.pkl`)
+- `--bn_reference_csv` (default: `artifacts/csv/person_models_wide.csv`)
+- `--requests_root` (default: `artifacts/web_requests`)
+
+Interpreter note:
+
+- CLI and API both launch subprocess pipeline steps. If you are in a venv, pass the same interpreter explicitly so subprocesses use the same environment:
+
+```powershell
+python scripts/web_inference_cli.py --python .\.venv\Scripts\python.exe ...
+python scripts/web_inference_api.py --python .\.venv\Scripts\python.exe ...
+```
+
+---
+
+## 4) Example API requests (PowerShell)
+
+### From repo root (relative file paths)
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv=@test/cases/yes_csv1.csv" `
+  -F "csv=@test/cases/yes_csv2.csv" `
+  -F "img=@test/cases/yes_img1.jpg" `
+  -F "img=@test/cases/yes_img2.jpg" `
+  -F "person_id=pid-77"
+```
+
+### From outside repo root (absolute file paths)
+
+```powershell
+$ROOT = "C:/Users/cpslab/Downloads/Alex"
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv=@$ROOT/test/cases/yes_csv1.csv" `
+  -F "csv=@$ROOT/test/cases/yes_csv2.csv" `
+  -F "img=@$ROOT/test/cases/yes_img1.jpg" `
+  -F "img=@$ROOT/test/cases/yes_img2.jpg" `
+  -F "person_id=pid-77"
+```
+---
+## 5) CLI runner
+
+### CSV-only (YES)
+
+```bash
+python scripts/web_inference_cli.py \
+  --csv test/cases/yes_csv1.csv \
+  --csv test/cases/yes_csv2.csv \
+  --models_dir models \
+  --json_out test/out/cli_yes_csv_only.json
+```
+
+### CSV-only (NO)
+
+```powershell
+python scripts/web_inference_cli.py `
+  --csv test/cases/no_csv1.csv `
+  --csv test/cases/no_csv2.csv `
+  --models_dir models `
+  --json_out test/out/cli_no_csv_only.json
+```
+
+### With images
+
+```powershell
+python scripts/web_inference_cli.py `
+  --csv test/cases/yes_csv1.csv `
+  --csv test/cases/yes_csv2.csv `
+  --img test/cases/yes_img1.jpg `
+  --img test/cases/yes_img2.jpg `
+  --models_dir models `
+  --json_out test/out/cli_yes_csv_img.json
+```
+
+### Legacy argument path (`--csv1/--csv2/--img1/--img2`)
+
+```powershell
+python scripts/web_inference_cli.py `
+  --csv1 test/cases/yes_csv1.csv `
+  --csv2 test/cases/yes_csv2.csv `
+  --img1 test/cases/yes_img1.jpg `
+  --img2 test/cases/yes_img2.jpg `
+  --models_dir models `
+  --json_out test/out/cli_legacy_2csv_2img.json
+```
+
+### ZIP image path
+
+```powershell
+Compress-Archive -Path test/cases/yes_img1.jpg -DestinationPath test/out/yes_img1.zip -Force
+python scripts/web_inference_cli.py `
+  --csv test/cases/yes_csv1.csv `
+  --csv test/cases/yes_csv2.csv `
+  --img test/out/yes_img1.zip `
+  --img test/cases/yes_img2.jpg `
+  --models_dir models `
+  --json_out test/out/cli_yes_zip_img.json
+```
+
+`--img` accepts either a direct image file or a ZIP containing image files.
+
+### Validation failure path
+
+```powershell
+python scripts/web_inference_cli.py
+```
+---
+
+## 6) Implementation map
+
+- Entry script: `scripts/web_inference_api.py`
+- API layer: `api/web_inference_api.py`
+- Core orchestration logic: `pipeline/web_inference_orchestrator.py`
+- Subprocess script wrappers: `scripts/make_person_csv.py`, `scripts/cvar.py`, `scripts/make_corr_matrix.py`, `scripts/infer_bn_from_outputs.py`
+- Person-level scoring: `pipeline/make_person_csv.py`
+- Risk summary plots: `risk/cvar.py`
+- Association/correlation artifacts: `pipeline/make_corr_matrix.py`
+- BN inference from model outputs: `bn/infer_bn_from_outputs.py`
+- Shared path resolution: `shared/path_policy.py`
+- Artifact constants/contracts: `shared/artifact_contracts.py`
+
+---
+
+## 7) Contract tests for response payload
+
+Contract validation for the returned response shape is covered by:
+
+- `test/integration/test_diagnosis_contract_snapshots.py`
+- `test/cases/yes_result.json`
+- `test/cases/no_result.json`
+
+These tests assert top-level keys, diagnosis labels, model prediction fields, and explanatory image key constraints.
+
+---
+
+## 8) API test (PowerShell)
+
+Start with:
+
+```powershell
+$ROOT = "C:/Users/cpslab/Downloads/Alex"
+```
+
+### A) `GET /health`
+
+```powershell
+curl.exe http://127.0.0.1:8000/health
+```
+
+### B) Repeated upload fields (`csv`, `img`) + `person_id`
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv=@$ROOT/test/cases/yes_csv1.csv" `
+  -F "csv=@$ROOT/test/cases/yes_csv2.csv" `
+  -F "img=@$ROOT/test/cases/yes_img1.jpg" `
+  -F "img=@$ROOT/test/cases/yes_img2.jpg" `
+  -F "person_id=pid-77"
+```
+
+The `explanatory_images` object in this response contains absolute URLs. Each key can be fetched directly.
+
+```powershell
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/bn_overlay_png" --output bn_overlay.png
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/bn_structure_png" --output bn_structure.png
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/association_heatmap_png" --output association_heatmap.png
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/cvar_distribution_png" --output cvar_distribution_global.png
+curl.exe "http://127.0.0.1:8000/infer/artifacts/<request_id>/cvar_by_model_png" --output cvar_by_model.png
+```
+
+### C) Legacy upload field names (`csv1`, `csv2`, `img1`, `img2`)
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv1=@$ROOT/test/cases/yes_csv1.csv" `
+  -F "csv2=@$ROOT/test/cases/yes_csv2.csv" `
+  -F "img1=@$ROOT/test/cases/yes_img1.jpg" `
+  -F "img2=@$ROOT/test/cases/yes_img2.jpg"
+```
+
+### D) `image*` prefix handling (`image` field)
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv=@$ROOT/test/cases/yes_csv1.csv" `
+  -F "image=@$ROOT/test/cases/yes_img1.jpg"
+```
+
+### E) CSV-only upload
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" `
+  -F "csv=@$ROOT/test/cases/yes_csv1.csv" `
+  -F "csv=@$ROOT/test/cases/yes_csv2.csv"
+```
+
+### F) Validation error path (no uploads)
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/infer/upload" -F "person_id=only-text"
+```

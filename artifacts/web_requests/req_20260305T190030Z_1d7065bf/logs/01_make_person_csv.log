@@ -1,0 +1,17 @@
+step=01_make_person_csv
+command=.venv\Scripts\python.exe C:\Users\cpslab\Downloads\Alex\scripts\make_person_csv.py --person_manifest C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T190030Z_1d7065bf\artifacts\csv\person_manifest.csv --person_id 4751 --models_dir models --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T190030Z_1d7065bf\artifacts\csv --allow_missing_target
+returncode=0
+--- STDOUT ---
+[14:00:35] [INFO] Loaded manifest: C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T190030Z_1d7065bf\artifacts\csv\person_manifest.csv shape=(1, 12)
+[14:00:35] [INFO] Evaluating a single person_id=4751
+[14:00:35] [INFO] Models root: C:\Users\cpslab\Downloads\Alex\models
+[14:00:35] [INFO] Found 4 unique model slug(s) under C:\Users\cpslab\Downloads\Alex\models: m1=alzheimer_mri_4_classes_dataset, m2=alzheimer_s_disease_dataset, m3=alzheimer_s_disease_multiclass_images_dataset, m4=alzheimers_prediction_dataset_global
+[14:00:35] [INFO] [alzheimer_s_disease_dataset] mapping error for one or more people: module 'sklearn.compose._column_transformer' has no attribute '_RemainderColsList'. Further mapping-error logs for this model are suppressed.
+[14:00:36] [INFO] [alzheimers_prediction_dataset_global] mapping error for one or more people: module 'sklearn.compose._column_transformer' has no attribute '_RemainderColsList'. Further mapping-error logs for this model are suppressed.
+[14:00:36] [INFO] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T190030Z_1d7065bf\artifacts\csv\person_models_wide.csv shape=(1, 22)
+[14:00:36] [INFO] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T190030Z_1d7065bf\artifacts\csv\person_model_inference.json rows=2
+[14:00:36] [INFO] Saved person_model_prefix_map.json.
+[14:00:36] [SUMMARY] model_outputs total=2 across 2/4 model(s)
+[14:00:36] [SUMMARY] Rows with any non-null metrics per prefix -> m1_:1/1 | m2_:0/1 | m3_:1/1 | m4_:0/1
+
+--- STDERR ---

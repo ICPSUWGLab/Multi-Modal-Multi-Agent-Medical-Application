@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-multipart
+pandas
+numpy
+scipy
+matplotlib
+joblib
+pgmpy
+networkx
+pillow
+torch
+torchvision
+pytest

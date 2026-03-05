@@ -1,0 +1,17 @@
+step=04_bn_inference
+command=C:/Users/cpslab/anaconda3/envs/sample/python.exe C:\Users\cpslab\Downloads\Alex\scripts\infer_bn_from_outputs.py --csv C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\csv\person_models_wide.csv --bn_model artifacts/bn/bn_model.pkl --reference_csv artifacts/csv/person_models_wide.csv --out_dir C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\bn_inference --evidence_suffix confidence
+returncode=0
+--- STDOUT ---
+[13:13:40] [WARN] Ignoring evidence columns not present in BN nodes: ['m3_confidence', 'm4_confidence']
+[13:13:40] Input CSV=C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\csv\person_models_wide.csv
+[13:13:40] Reference CSV=C:\Users\cpslab\Downloads\Alex\artifacts\csv\person_models_wide.csv
+[13:13:40] BN model=C:\Users\cpslab\Downloads\Alex\artifacts\bn\bn_model.pkl
+[13:13:40] Rows to infer=1
+[13:13:40] Evidence columns used (2): ['m1_confidence', 'm2_confidence']
+[13:13:41] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\bn_inference\bn_graph_inference_structure.png
+[13:13:41] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\bn_inference\bn_posteriors.csv
+[13:13:41] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\bn_inference\bn_posteriors.json
+[13:13:41] Wrote C:\Users\cpslab\Downloads\Alex\artifacts\web_requests\req_20260305T181325Z_02ddb7d5\artifacts\bn_inference\bn_inference_discretizers.json
+[13:13:41] Overlay graphs written: 1
+
+--- STDERR ---

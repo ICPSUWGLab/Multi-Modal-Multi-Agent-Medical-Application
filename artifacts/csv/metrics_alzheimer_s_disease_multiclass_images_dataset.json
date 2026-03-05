@@ -1,0 +1,16 @@
+{
+  "zip": "C:\\Users\\cpslab\\Downloads\\Trinidad\\Summer2025\\models_eval\\datasets\\Alzheimer's Disease Multiclass Images Dataset\\Alzheimer's Disease Multiclass Images Dataset.zip",
+  "slug": "alzheimer_s_disease_multiclass_images_dataset",
+  "classes": [
+    "MildDemented",
+    "ModerateDemented",
+    "NonDemented",
+    "VeryMildDemented"
+  ],
+  "test_metrics": {
+    "Accuracy": 0.8945454545454545,
+    "Precision": 0.9047723762286956,
+    "Recall": 0.8966748511904762,
+    "F1": 0.8986185013001884
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "person_id": "1",
+  "diagnosis": {
+    "alzheimers_yes_no": "no",
+    "alzheimers_binary": 0,
+    "source": "bn_inference.pred_state"
+  },
+  "model_predictions": [
+    {
+      "model_slug": "alzheimer_mri_4_classes_dataset",
+      "model_name": "alzheimer_mri_4_classes_dataset.pt",
+      "model_type": "image",
+      "pred_label": 2,
+      "confidence": 0.9160622358322144
+    },
+    {
+      "model_slug": "alzheimer_s_disease_multiclass_images_dataset",
+      "model_name": "alzheimer_s_disease_multiclass_images_dataset.pt",
+      "model_type": "image",
+      "pred_label": 1,
+      "confidence": 0.9884436726570129,
+      "alzheimers_yes_no": "yes"
+    }
+  ],
+  "explanatory_images": {
+    "bn_overlay_png": "artifacts/web_requests/req_20260319T000400Z_83f25f0f/artifacts/bn_inference/bn_graph_inference_overlay_1.png",
+    "bn_structure_png": "artifacts/web_requests/req_20260319T000400Z_83f25f0f/artifacts/bn_inference/bn_graph_inference_structure.png",
+    "association_heatmap_png": "artifacts/web_requests/req_20260319T000400Z_83f25f0f/artifacts/corr_matrix/heatmap_association_all.png",
+    "cvar_distribution_png": "artifacts/web_requests/req_20260319T000400Z_83f25f0f/artifacts/cvar/confidence/cvar_distribution_global.png",
+    "cvar_by_model_png": "artifacts/web_requests/req_20260319T000400Z_83f25f0f/artifacts/cvar/confidence/cvar_empirical_by_model.png"
+  }
+}

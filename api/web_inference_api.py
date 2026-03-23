@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+from fastapi.middleware.cors import CORSMiddleware
 
 import argparse
 import json
@@ -115,6 +116,13 @@ def parse_args() -> argparse.Namespace:
 
 def build_app(cfg: WebInferenceConfig) -> FastAPI:
     app = FastAPI(title="Web Upload Inference API", version="1.0.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     requests_root = resolve_output_dir(cfg.requests_root, default_rel="artifacts/web_requests")
 
     def _is_upload_file_obj(v: Any) -> bool:

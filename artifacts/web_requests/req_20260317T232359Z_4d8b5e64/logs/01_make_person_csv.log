@@ -1,0 +1,17 @@
+step=01_make_person_csv
+command=python P:\Code\Research Study\Alex\scripts\make_person_csv.py --person_manifest P:\Code\Research Study\Alex\artifacts\web_requests\req_20260317T232359Z_4d8b5e64\artifacts\csv\person_manifest.csv --person_id 1 --models_dir models --out_dir P:\Code\Research Study\Alex\artifacts\web_requests\req_20260317T232359Z_4d8b5e64\artifacts\csv --allow_missing_target
+returncode=0
+--- STDOUT ---
+[19:24:08] [INFO] Loaded manifest: P:\Code\Research Study\Alex\artifacts\web_requests\req_20260317T232359Z_4d8b5e64\artifacts\csv\person_manifest.csv shape=(1, 12)
+[19:24:08] [INFO] Evaluating a single person_id=1
+[19:24:08] [INFO] Models root: P:\Code\Research Study\Alex\models
+[19:24:08] [INFO] Found 4 unique model slug(s) under P:\Code\Research Study\Alex\models: m1=alzheimer_mri_4_classes_dataset, m2=alzheimer_s_disease_dataset, m3=alzheimer_s_disease_multiclass_images_dataset, m4=alzheimers_prediction_dataset_global
+[19:24:09] [INFO] [alzheimer_s_disease_dataset] mapping error for one or more people: Can't get attribute '_RemainderColsList' on <module 'sklearn.compose._column_transformer' from 'C:\\Users\\alexk\\AppData\\Local\\Programs\\Python\\Python310\\lib\\site-packages\\sklearn\\compose\\_column_transformer.py'>. Further mapping-error logs for this model are suppressed.
+[19:24:10] [INFO] [alzheimers_prediction_dataset_global] mapping error for one or more people: Can't get attribute '_RemainderColsList' on <module 'sklearn.compose._column_transformer' from 'C:\\Users\\alexk\\AppData\\Local\\Programs\\Python\\Python310\\lib\\site-packages\\sklearn\\compose\\_column_transformer.py'>. Further mapping-error logs for this model are suppressed.
+[19:24:10] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260317T232359Z_4d8b5e64\artifacts\csv\person_models_wide.csv shape=(1, 22)
+[19:24:10] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260317T232359Z_4d8b5e64\artifacts\csv\person_model_inference.json rows=2
+[19:24:10] [INFO] Saved person_model_prefix_map.json.
+[19:24:10] [SUMMARY] model_outputs total=2 across 2/4 model(s)
+[19:24:10] [SUMMARY] Rows with any non-null metrics per prefix -> m1_:1/1 | m2_:0/1 | m3_:1/1 | m4_:0/1
+
+--- STDERR ---

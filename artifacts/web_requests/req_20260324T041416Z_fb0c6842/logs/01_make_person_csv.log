@@ -1,0 +1,17 @@
+step=01_make_person_csv
+command=.\.venv\Scripts\python.exe P:\Code\Research Study\Alex\scripts\make_person_csv.py --person_manifest P:\Code\Research Study\Alex\artifacts\web_requests\req_20260324T041416Z_fb0c6842\artifacts\csv\person_manifest.csv --person_id 12 --models_dir models --out_dir P:\Code\Research Study\Alex\artifacts\web_requests\req_20260324T041416Z_fb0c6842\artifacts\csv --allow_missing_target
+returncode=0
+--- STDOUT ---
+[00:14:44] [INFO] Loaded manifest: P:\Code\Research Study\Alex\artifacts\web_requests\req_20260324T041416Z_fb0c6842\artifacts\csv\person_manifest.csv shape=(1, 12)
+[00:14:44] [INFO] Evaluating a single person_id=12
+[00:14:44] [INFO] Models root: P:\Code\Research Study\Alex\models
+[00:14:44] [INFO] Found 4 unique model slug(s) under P:\Code\Research Study\Alex\models: m1=alzheimer_mri_4_classes_dataset, m2=alzheimer_s_disease_dataset, m3=alzheimer_s_disease_multiclass_images_dataset, m4=alzheimers_prediction_dataset_global
+[00:14:48] [INFO] [alzheimer_s_disease_dataset] mapping error for one or more people: Can't get attribute '_RemainderColsList' on <module 'sklearn.compose._column_transformer' from 'P:\\Code\\Research Study\\Alex\\.venv\\lib\\site-packages\\sklearn\\compose\\_column_transformer.py'>. Further mapping-error logs for this model are suppressed.
+[00:14:49] [INFO] [alzheimers_prediction_dataset_global] mapping error for one or more people: Can't get attribute '_RemainderColsList' on <module 'sklearn.compose._column_transformer' from 'P:\\Code\\Research Study\\Alex\\.venv\\lib\\site-packages\\sklearn\\compose\\_column_transformer.py'>. Further mapping-error logs for this model are suppressed.
+[00:14:49] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260324T041416Z_fb0c6842\artifacts\csv\person_models_wide.csv shape=(1, 22)
+[00:14:49] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260324T041416Z_fb0c6842\artifacts\csv\person_model_inference.json rows=2
+[00:14:49] [INFO] Saved person_model_prefix_map.json.
+[00:14:49] [SUMMARY] model_outputs total=2 across 2/4 model(s)
+[00:14:49] [SUMMARY] Rows with any non-null metrics per prefix -> m1_:1/1 | m2_:0/1 | m3_:1/1 | m4_:0/1
+
+--- STDERR ---

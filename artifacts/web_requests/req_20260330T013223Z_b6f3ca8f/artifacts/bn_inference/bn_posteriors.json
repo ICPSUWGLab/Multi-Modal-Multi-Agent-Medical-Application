@@ -1,0 +1,22 @@
+{
+  "input_csv": "P:\\Code\\Research Study\\Alex\\artifacts\\web_requests\\req_20260330T013223Z_b6f3ca8f\\artifacts\\csv\\person_models_wide.csv",
+  "bn_model": "P:\\Code\\Research Study\\Alex\\artifacts\\bn\\bn_model.pkl",
+  "reference_csv": "P:\\Code\\Research Study\\Alex\\artifacts\\csv\\person_models_wide.csv",
+  "target_col": "target",
+  "evidence_suffix": "confidence",
+  "evidence_cols": [
+    "m1_confidence",
+    "m2_confidence"
+  ],
+  "rows": [
+    {
+      "person_id": "11",
+      "target_col": "target",
+      "pred_state": "0",
+      "pred_prob": 1.0,
+      "evidence_used": "{\"m1_confidence\": 0, \"m2_confidence\": 2}",
+      "n_evidence": 2,
+      "p_target_0": 1.0
+    }
+  ]
+}

@@ -33,6 +33,11 @@ function App() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<ApiResponse | null>(null);
 
+  const [selectedImage, setSelectedImage] = useState<{
+    key: string;
+    url: string;
+  } | null>(null);
+
   const handleCsvChange = (e: ChangeEvent<HTMLInputElement>) => {
     setCsvFiles(e.target.files);
   };
@@ -93,6 +98,34 @@ function App() {
       setError(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const downloadImage = async (url: string, filename: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(blobUrl);
+    } catch {
+      setError(`Failed to download ${filename}`);
+    }
+  };
+
+  const downloadAllImages = async () => {
+    if (!result) return;
+
+    const entries = Object.entries(result.explanatory_images);
+    for (const [key, url] of entries) {
+      await downloadImage(url, `${key}.png`);
     }
   };
 
@@ -167,26 +200,17 @@ function App() {
                       onChange={handleCsvChange}
                       className="block w-full text-sm text-slate-700 file:mr-4 file:rounded-xl file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800"
                     />
-                    <p className="mt-3 text-xs text-slate-500">
-                      Accepted format: .csv
-                    </p>
-
                     {csvFileNames.length > 0 && (
-                      <div className="mt-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Selected CSV files
-                        </p>
-                        <ul className="space-y-2">
-                          {csvFileNames.map((name) => (
-                            <li
-                              key={name}
-                              className="rounded-xl bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200"
-                            >
-                              {name}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <ul className="mt-4 space-y-2">
+                        {csvFileNames.map((name) => (
+                          <li
+                            key={name}
+                            className="rounded-xl bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200"
+                          >
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 </div>
@@ -207,27 +231,17 @@ function App() {
                       onChange={handleImageChange}
                       className="block w-full text-sm text-slate-700 file:mr-4 file:rounded-xl file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800"
                     />
-                    <p className="mt-3 text-xs text-slate-500">
-                      Accepted formats: jpg, jpeg, png, bmp, gif, tif, tiff,
-                      webp, zip
-                    </p>
-
                     {imageFileNames.length > 0 && (
-                      <div className="mt-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Selected image files
-                        </p>
-                        <ul className="space-y-2">
-                          {imageFileNames.map((name) => (
-                            <li
-                              key={name}
-                              className="rounded-xl bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200"
-                            >
-                              {name}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <ul className="mt-4 space-y-2">
+                        {imageFileNames.map((name) => (
+                          <li
+                            key={name}
+                            className="rounded-xl bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200"
+                          >
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 </div>
@@ -293,10 +307,6 @@ function App() {
                         Running inference pipeline...
                       </p>
                     </div>
-                    <p className="mt-3 text-sm text-slate-500">
-                      This can take a little time while the backend processes the
-                      uploaded files and generates artifacts.
-                    </p>
                   </div>
                 )}
 
@@ -346,9 +356,6 @@ function App() {
                   <h3 className="text-lg font-semibold text-slate-900">
                     Model Predictions
                   </h3>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Individual model outputs returned by the backend.
-                  </p>
 
                   {result.model_predictions.length === 0 ? (
                     <div className="mt-6 rounded-2xl bg-slate-50 p-6 text-sm text-slate-600">
@@ -417,12 +424,26 @@ function App() {
 
               {result && (
                 <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    Explanatory Images
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Generated artifact images returned by the backend.
-                  </p>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900">
+                        Explanatory Images
+                      </h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Click an image to enlarge it or download it.
+                      </p>
+                    </div>
+
+                    {Object.keys(result.explanatory_images).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={downloadAllImages}
+                        className="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                      >
+                        Download All
+                      </button>
+                    )}
+                  </div>
 
                   {Object.keys(result.explanatory_images).length === 0 ? (
                     <div className="mt-6 rounded-2xl bg-slate-50 p-6 text-sm text-slate-600">
@@ -436,18 +457,30 @@ function App() {
                             key={key}
                             className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
                           >
-                            <div className="border-b border-slate-200 bg-white px-4 py-3">
+                            <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
                               <h4 className="text-sm font-semibold text-slate-900">
                                 {key}
                               </h4>
+                              <button
+                                type="button"
+                                onClick={() => downloadImage(url, `${key}.png`)}
+                                className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-slate-800"
+                              >
+                                Download
+                              </button>
                             </div>
-                            <div className="p-4">
+
+                            <button
+                              type="button"
+                              onClick={() => setSelectedImage({ key, url })}
+                              className="block w-full p-4 text-left"
+                            >
                               <img
                                 src={url}
                                 alt={key}
-                                className="w-full rounded-xl border border-slate-200 bg-white object-cover"
+                                className="w-full rounded-xl border border-slate-200 bg-white object-cover transition hover:scale-[1.01]"
                               />
-                            </div>
+                            </button>
                           </div>
                         )
                       )}
@@ -459,6 +492,53 @@ function App() {
           </section>
         </div>
       </div>
+
+      {selectedImage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="relative w-full max-w-5xl rounded-3xl bg-white p-4 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h4 className="text-lg font-semibold text-slate-900">
+                  {selectedImage.key}
+                </h4>
+                <p className="text-sm text-slate-500">
+                  Enlarged explanatory image
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadImage(
+                      selectedImage.url,
+                      `${selectedImage.key}.png`
+                    )
+                  }
+                  className="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                >
+                  Download
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedImage(null)}
+                  className="rounded-2xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-[80vh] overflow-auto rounded-2xl bg-slate-100 p-3">
+              <img
+                src={selectedImage.url}
+                alt={selectedImage.key}
+                className="mx-auto w-full rounded-2xl border border-slate-200 bg-white object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

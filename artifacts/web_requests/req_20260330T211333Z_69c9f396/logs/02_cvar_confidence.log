@@ -1,0 +1,17 @@
+step=02_cvar_confidence
+command=python P:\Code\Research Study\Alex\scripts\cvar.py --csv P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\csv\person_models_wide.csv --out_dir P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence --metric_suffix confidence
+returncode=0
+--- STDOUT ---
+[17:13:56] Input CSV=P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\csv\person_models_wide.csv
+[17:13:56] Metric suffixes=['confidence']
+[17:13:56] Alphas=[0.1, 0.05, 0.01]
+[17:13:56] Plot x-clip quantiles=(0.005, 0.995); KDE=on
+[17:13:56] Annotating top offender models: top_k=10
+[17:13:56] Processing metric suffix 'confidence' across 4 columns
+[17:13:56] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence\cvar_summary.csv
+[17:13:56] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence\cvar_summary.json
+[17:13:56] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence\cvar_distribution_global.png
+[17:13:56] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence\cvar_empirical_by_model.png
+[17:13:56] Done. CVaR outputs in: P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T211333Z_69c9f396\artifacts\cvar\confidence (processed 1 metric suffixes)
+
+--- STDERR ---

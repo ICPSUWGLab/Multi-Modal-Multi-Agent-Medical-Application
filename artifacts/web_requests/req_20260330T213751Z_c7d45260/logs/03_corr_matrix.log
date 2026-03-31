@@ -1,0 +1,23 @@
+step=03_corr_matrix
+command=python P:\Code\Research Study\Alex\scripts\make_corr_matrix.py --csv P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\csv\person_models_wide.csv --out_dir P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\corr_matrix
+returncode=0
+--- STDOUT ---
+[17:38:04] Loaded P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\csv\person_models_wide.csv rows=1 cols=22
+[17:38:04] [person_models_wide.csv] shape=(1, 22) | columns(22): person_id, target, m1_confidence, m1_correct, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_correct, m2_p_true, m2_margin, m2_sc, m3_confidence, m3_correct, m3_p_true, m3_margin, m3_sc, m4_confidence, m4_correct, m4_p_true, m4_margin, m4_sc
+[17:38:04] Moved 6 binary/boolean column(s) to categorical: person_id, target, m1_correct, m2_correct, m3_correct, m4_correct
+[17:38:04] Detected numeric=16 categorical=6
+[17:38:04] Numeric sample: m1_confidence, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_p_true, m2_margin, m2_sc, m3_confidence, m3_p_true, m3_margin, m3_sc, m4_confidence, m4_p_true, m4_margin ...
+[17:38:04] Categorical sample: person_id, target, m1_correct, m2_correct, m3_correct, m4_correct
+[17:38:04] Dropping 16 numeric column(s) with all-NaN or zero variance: m1_confidence, m1_p_true, m1_margin, m1_sc, m2_confidence, m2_p_true, m2_margin, m2_sc, m3_confidence, m3_p_true, m3_margin, m3_sc, m4_confidence, m4_p_true, m4_margin, m4_sc
+[17:38:04] No numeric columns remain after filtering; skipped numeric correlations.
+[17:38:04] [plot] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\corr_matrix\heatmap_cramersV_categorical.png
+[17:38:04] Saved CramÃ©r's V matrix and heatmap.
+[17:38:05] [plot] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\corr_matrix\heatmap_association_all.png
+[17:38:05] Saved unified association matrix and heatmap.
+[17:38:05] All done. Outputs in: P:\Code\Research Study\Alex\artifacts\web_requests\req_20260330T213751Z_c7d45260\artifacts\corr_matrix
+
+--- STDERR ---
+P:\Code\Research Study\Alex\pipeline\make_corr_matrix.py:164: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+  fig.show()
+P:\Code\Research Study\Alex\pipeline\make_corr_matrix.py:164: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+  fig.show()

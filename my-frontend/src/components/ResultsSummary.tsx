@@ -3,9 +3,14 @@ import type { ApiResponse } from "../types/api";
 type ResultsSummaryProps = {
   result: ApiResponse | null;
   loading: boolean;
+  resultWarnings?: string[];
 };
 
-function ResultsSummary({ result, loading }: ResultsSummaryProps) {
+function ResultsSummary({
+  result,
+  loading,
+  resultWarnings = [],
+}: ResultsSummaryProps) {
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-4">
@@ -51,43 +56,58 @@ function ResultsSummary({ result, loading }: ResultsSummaryProps) {
       )}
 
       {result && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Person ID
-            </p>
-            <p className="mt-2 text-lg font-semibold text-slate-900">
-              {result.person_id}
-            </p>
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Person ID
+              </p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">
+                {result.person_id}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Diagnosis
+              </p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">
+                {result.diagnosis.alzheimers_yes_no ?? "Unavailable"}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Binary
+              </p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">
+                {result.diagnosis.alzheimers_binary ?? "Unavailable"}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Source
+              </p>
+              <p className="mt-2 break-words text-sm font-medium text-slate-900">
+                {result.diagnosis.source ?? "Unavailable"}
+              </p>
+            </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Diagnosis
-            </p>
-            <p className="mt-2 text-lg font-semibold text-slate-900">
-              {result.diagnosis.alzheimers_yes_no ?? "Unavailable"}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Binary
-            </p>
-            <p className="mt-2 text-lg font-semibold text-slate-900">
-              {result.diagnosis.alzheimers_binary ?? "Unavailable"}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Source
-            </p>
-            <p className="mt-2 break-words text-sm font-medium text-slate-900">
-              {result.diagnosis.source ?? "Unavailable"}
-            </p>
-          </div>
-        </div>
+          {resultWarnings.length > 0 && (
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4">
+              <p className="text-sm font-semibold text-amber-700">
+                Please review your inputs
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-700">
+                {resultWarnings.map((warning, index) => (
+                  <li key={`result-warning-${index}`}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

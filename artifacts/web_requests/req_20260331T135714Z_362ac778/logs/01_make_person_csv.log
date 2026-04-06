@@ -1,0 +1,23 @@
+step=01_make_person_csv
+command=python P:\Code\Research Study\Alex\scripts\make_person_csv.py --person_manifest P:\Code\Research Study\Alex\artifacts\web_requests\req_20260331T135714Z_362ac778\artifacts\csv\person_manifest.csv --person_id 1 --models_dir models --out_dir P:\Code\Research Study\Alex\artifacts\web_requests\req_20260331T135714Z_362ac778\artifacts\csv --allow_missing_target
+returncode=0
+--- STDOUT ---
+[09:57:32] [INFO] Loaded manifest: P:\Code\Research Study\Alex\artifacts\web_requests\req_20260331T135714Z_362ac778\artifacts\csv\person_manifest.csv shape=(1, 12)
+[09:57:32] [INFO] Evaluating a single person_id=1
+[09:57:32] [INFO] Models root: P:\Code\Research Study\Alex\models
+[09:57:32] [INFO] Found 4 unique model slug(s) under P:\Code\Research Study\Alex\models: m1=alzheimer_mri_4_classes_dataset, m2=alzheimer_s_disease_dataset, m3=alzheimer_s_disease_multiclass_images_dataset, m4=alzheimers_prediction_dataset_global
+[09:57:34] [INFO] [alzheimer_s_disease_dataset] expected_features=33 (sample: ADL, Age, AlcoholConsumption, BMI, BehavioralProblems, CardiovascularDisease, CholesterolHDL, CholesterolLDL, CholesterolTotal, CholesterolTriglycerides ...)
+[09:57:34] [INFO] [alzheimer_s_disease_dataset] SCHEMA CHECK: extra (ignored) columns: PatientID. Further schema-extra logs for this model are suppressed.
+[09:57:36] [INFO] [alzheimers_prediction_dataset_global] expected_features=24 (sample: Age, Air Pollution Exposure, Alcohol Consumption, BMI, Cholesterol Level, Cognitive Test Score, Country, Depression Level, Diabetes, Dietary Habits ...)
+[09:57:36] [INFO] [alzheimers_prediction_dataset_global] SCHEMA CHECK: extra (ignored) columns: PatientID. Further schema-extra logs for this model are suppressed.
+[09:57:36] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260331T135714Z_362ac778\artifacts\csv\person_models_wide.csv shape=(1, 22)
+[09:57:36] [INFO] Wrote P:\Code\Research Study\Alex\artifacts\web_requests\req_20260331T135714Z_362ac778\artifacts\csv\person_model_inference.json rows=4
+[09:57:36] [INFO] Saved person_model_prefix_map.json.
+[09:57:36] [SUMMARY] model_outputs total=4 across 4/4 model(s)
+[09:57:36] [SUMMARY] Rows with any non-null metrics per prefix -> m1_:1/1 | m2_:1/1 | m3_:1/1 | m4_:1/1
+
+--- STDERR ---
+P:\Code\Research Study\Alex\pipeline\make_person_csv.py:565: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  obj = torch.load(model_path, map_location="cpu")
+P:\Code\Research Study\Alex\pipeline\make_person_csv.py:565: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  obj = torch.load(model_path, map_location="cpu")

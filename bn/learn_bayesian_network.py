@@ -668,12 +668,12 @@ def main() -> None:
 
         if added:
             log(
-                "Forced additional model→target edges after search: "
+                "Forced additional model->target edges after search: "
                 + ", ".join(f"{u}->{v}" for u, v in added)
             )
         if skipped_cycle:
             log(
-                "[WARN] Skipped forced model→target edges that would create cycles: "
+                "[WARN] Skipped forced model->target edges that would create cycles: "
                 + ", ".join(f"{u}->{v}" for u, v in skipped_cycle)
             )
 

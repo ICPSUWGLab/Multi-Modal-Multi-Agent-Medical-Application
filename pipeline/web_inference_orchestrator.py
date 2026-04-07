@@ -31,6 +31,10 @@ from shared.artifact_contracts import (
     PERSON_PREFIX_MAP_JSON,
 )
 from shared.path_policy import resolve_existing_path, resolve_output_dir, to_portable
+from shared.sklearn_compat import ensure_sklearn_pickle_compat
+
+
+ensure_sklearn_pickle_compat()
 
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp"}

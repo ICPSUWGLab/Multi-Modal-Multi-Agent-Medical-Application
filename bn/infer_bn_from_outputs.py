@@ -162,6 +162,52 @@ def _detect_evidence_cols(df: pd.DataFrame, suffix: str) -> List[str]:
     return sorted([str(c) for c in df.columns if pat.match(str(c))])
 
 
+def _detect_used_evidence_cols(df: pd.DataFrame, candidate_cols: List[str]) -> List[str]:
+    """Return evidence columns that are actually used in this request.
+
+    A column is considered used if it has at least one non-null value in the
+    request CSV rows after person_id filtering.
+    """
+    used: List[str] = []
+    for col in candidate_cols:
+        if col not in df.columns:
+            continue
+        if bool(df[col].notna().any()):
+            used.append(str(col))
+    return used
+
+
+def _filter_graph_scope(
+    nodes: List[str],
+    edges: List[Tuple[str, str]],
+    *,
+    target_col: str,
+    used_evidence_cols: List[str],
+) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """Build a request-scoped graph: used evidence nodes + target only.
+
+    If a used evidence node is not present in the BN structure, keep it as an
+    isolated node in the rendered graph so request coverage remains visible.
+    """
+    selected = set(used_evidence_cols)
+    selected.add(str(target_col))
+
+    scoped_nodes = [n for n in nodes if n in selected]
+    if target_col not in scoped_nodes:
+        scoped_nodes.append(str(target_col))
+
+    # Keep request-used evidence visible even when missing from BN nodes.
+    scoped_set = set(scoped_nodes)
+    for col in used_evidence_cols:
+        col_name = str(col)
+        if col_name not in scoped_set:
+            scoped_nodes.append(col_name)
+            scoped_set.add(col_name)
+
+    scoped_edges = [(u, v) for (u, v) in edges if u in scoped_set and v in scoped_set]
+    return scoped_nodes, scoped_edges
+
+
 def _build_quantile_edges(series: pd.Series, bins: int) -> Optional[np.ndarray]:
     s = pd.to_numeric(series, errors="coerce").astype(float)
     s = s[np.isfinite(s)]
@@ -282,16 +328,28 @@ def _encode_evidence_value(raw: Any, spec: Dict[str, Any]) -> Optional[int]:
     return max(0, min(int(spec["state_count"]) - 1, out))
 
 
-def _draw_structure_graph(nodes: List[str], edges: List[Tuple[str, str]], out_png: Path) -> None:
+def _draw_structure_graph(
+    nodes: List[str],
+    edges: List[Tuple[str, str]],
+    out_png: Path,
+    *,
+    pos: Optional[Dict[str, np.ndarray]] = None,
+) -> None:
     G = nx.DiGraph()
     G.add_nodes_from(nodes)
     G.add_edges_from(edges)
-    pos = nx.spring_layout(G, seed=42)
+    pos = pos or _compute_layout_positions(G)
 
-    plt.figure(figsize=(10, 8))
-    nx.draw_networkx_nodes(G, pos, node_size=1100, node_color="#CFE8FF", edgecolors="#4A4A4A")
+    plt.figure(figsize=_dynamic_figure_size(len(nodes), base=(10.5, 8.2)))
+    nx.draw_networkx_nodes(G, pos, node_size=1400, node_color="#CFE8FF", edgecolors="#4A4A4A")
     nx.draw_networkx_edges(G, pos, arrows=True, arrowstyle="-|>", width=1.6, alpha=0.8)
-    nx.draw_networkx_labels(G, pos, font_size=9)
+    nx.draw_networkx_labels(
+        G,
+        pos,
+        labels={n: _short_node_label(str(n)) for n in nodes},
+        font_size=8,
+    )
+    _apply_dynamic_margins(pos)
     plt.axis("off")
     out_png.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout()
@@ -307,18 +365,20 @@ def _draw_overlay_graph(
     person_id: str,
     evidence_states: Dict[str, int],
     posterior: Dict[str, float],
+    node_annotations: Optional[Dict[str, str]] = None,
+    pos: Optional[Dict[str, np.ndarray]] = None,
     out_png: Path,
 ) -> None:
     G = nx.DiGraph()
     G.add_nodes_from(nodes)
     G.add_edges_from(edges)
-    pos = nx.spring_layout(G, seed=42)
+    pos = pos or _compute_layout_positions(G)
 
     default_nodes = [n for n in nodes if n not in evidence_states and n != target_col]
     evidence_nodes = [n for n in nodes if n in evidence_states and n != target_col]
     target_nodes = [n for n in nodes if n == target_col]
 
-    plt.figure(figsize=(11, 8.5))
+    plt.figure(figsize=_dynamic_figure_size(len(nodes), base=(11.2, 8.8)))
     if default_nodes:
         nx.draw_networkx_nodes(
             G,
@@ -350,7 +410,39 @@ def _draw_overlay_graph(
         )
 
     nx.draw_networkx_edges(G, pos, arrows=True, arrowstyle="-|>", width=1.6, alpha=0.8)
-    nx.draw_networkx_labels(G, pos, font_size=9)
+    nx.draw_networkx_labels(
+        G,
+        pos,
+        labels={n: _short_node_label(str(n)) for n in nodes},
+        font_size=8,
+    )
+
+    ann = node_annotations or {}
+    if ann:
+        ax = plt.gca()
+        ann_offsets = _pick_annotation_offsets(pos)
+        for n in nodes:
+            extra = str(ann.get(n, "")).strip()
+            if not extra or n not in pos:
+                continue
+            x, y = pos[n]
+            dx, dy = ann_offsets.get(n, (0.0, 0.085))
+            ax.text(
+                x + dx,
+                y + dy,
+                extra,
+                fontsize=7,
+                ha="center",
+                va="bottom",
+                bbox={
+                    "facecolor": "white",
+                    "alpha": 0.90,
+                    "edgecolor": "#999",
+                    "boxstyle": "round,pad=0.22",
+                },
+            )
+
+    _apply_dynamic_margins(pos)
 
     evidence_lines = [f"{k}={v}" for k, v in sorted(evidence_states.items())]
     post_sorted = sorted(posterior.items(), key=lambda kv: kv[1], reverse=True)
@@ -375,6 +467,144 @@ def _draw_overlay_graph(
     plt.tight_layout()
     plt.savefig(out_png, dpi=210, bbox_inches="tight")
     plt.close()
+
+
+def _build_node_annotations(
+    *,
+    graph_nodes: List[str],
+    evidence_states: Dict[str, int],
+    row: pd.Series,
+    target_col: str,
+    pred_state: str,
+    pred_prob: float,
+) -> Dict[str, str]:
+    out: Dict[str, str] = {}
+
+    for n in graph_nodes:
+        if n == target_col:
+            out[n] = f"pred={pred_state} ({pred_prob:.3f})"
+            continue
+
+        if n in evidence_states:
+            raw = row.get(n)
+            raw_num = pd.to_numeric(pd.Series([raw]), errors="coerce").iloc[0]
+            raw_text = f"{float(raw_num):.3f}" if np.isfinite(raw_num) else str(raw)
+            out[n] = f"raw={raw_text} | state={evidence_states[n]}"
+        else:
+            out[n] = "raw=missing"
+
+    return out
+
+
+def _short_node_label(name: str) -> str:
+    """Shorten long metric node labels so text stays inside circles."""
+    text = str(name)
+    replacements = {
+        "_confidence": "_conf",
+        "_correct": "_ok",
+        "_p_true": "_pT",
+        "_margin": "_mar",
+    }
+    for old, new in replacements.items():
+        if old in text:
+            return text.replace(old, new)
+    return text
+
+
+def _compute_layout_positions(G: nx.DiGraph) -> Dict[str, np.ndarray]:
+    """Compute a spread-out layout and pick the best candidate by node spacing."""
+    n = max(1, int(G.number_of_nodes()))
+    if n <= 1:
+        return nx.spring_layout(G)
+
+    def _min_pairwise_distance(pos: Dict[str, np.ndarray]) -> float:
+        keys = list(pos.keys())
+        best = float("inf")
+        for i in range(len(keys)):
+            xi, yi = float(pos[keys[i]][0]), float(pos[keys[i]][1])
+            for j in range(i + 1, len(keys)):
+                xj, yj = float(pos[keys[j]][0]), float(pos[keys[j]][1])
+                d = float(np.hypot(xi - xj, yi - yj))
+                if d < best:
+                    best = d
+        return 0.0 if not np.isfinite(best) else best
+
+    # Larger k -> stronger repulsion / more separation.
+    k = float(2.35 / np.sqrt(n))
+
+    # Try multiple random starts and keep the layout with best minimum spacing.
+    best_pos: Optional[Dict[str, np.ndarray]] = None
+    best_score = -1.0
+    for _ in range(8):
+        pos = nx.spring_layout(G, k=k, iterations=420)
+        score = _min_pairwise_distance(pos)
+        if score > best_score:
+            best_score = score
+            best_pos = pos
+
+    return best_pos if best_pos is not None else nx.spring_layout(G, k=k, iterations=420)
+
+
+def _dynamic_figure_size(node_count: int, *, base: Tuple[float, float]) -> Tuple[float, float]:
+    n = max(1, int(node_count))
+    extra = max(0, n - 5)
+    w = float(base[0] + min(3.0, 0.34 * extra))
+    h = float(base[1] + min(2.4, 0.24 * extra))
+    return (w, h)
+
+
+def _apply_dynamic_margins(pos: Dict[str, np.ndarray]) -> None:
+    if not pos:
+        return
+    xs = [float(v[0]) for v in pos.values()]
+    ys = [float(v[1]) for v in pos.values()]
+    x_lo, x_hi = min(xs), max(xs)
+    y_lo, y_hi = min(ys), max(ys)
+    span_x = max(0.1, x_hi - x_lo)
+    span_y = max(0.1, y_hi - y_lo)
+    pad_x = 0.14 + 0.10 * span_x
+    pad_y = 0.16 + 0.12 * span_y
+    ax = plt.gca()
+    ax.set_xlim(x_lo - pad_x, x_hi + pad_x)
+    ax.set_ylim(y_lo - pad_y, y_hi + pad_y)
+
+
+def _pick_annotation_offsets(pos: Dict[str, np.ndarray]) -> Dict[str, Tuple[float, float]]:
+    """Pick annotation direction per node (up/down/left/right) by local spacing."""
+    out: Dict[str, Tuple[float, float]] = {}
+    if not pos:
+        return out
+
+    dirs: List[Tuple[float, float]] = [
+        (0.00, 0.10),   # up
+        (0.00, -0.11),  # down
+        (-0.12, 0.00),  # left
+        (0.12, 0.00),   # right
+    ]
+
+    for node, p in pos.items():
+        x, y = float(p[0]), float(p[1])
+        others = [
+            (float(v[0]), float(v[1]))
+            for k, v in pos.items()
+            if k != node
+        ]
+
+        if not others:
+            out[node] = (0.0, 0.10)
+            continue
+
+        best = (0.0, 0.10)
+        best_score = -1.0
+        for dx, dy in dirs:
+            cx, cy = x + dx, y + dy
+            min_d2 = min((cx - ox) ** 2 + (cy - oy) ** 2 for ox, oy in others)
+            if min_d2 > best_score:
+                best_score = float(min_d2)
+                best = (dx, dy)
+
+        out[node] = best
+    return out
 
 
 def parse_args() -> argparse.Namespace:
@@ -459,6 +689,20 @@ def main() -> None:
     log(f"Rows to infer={len(df)}")
     log(f"Evidence columns used ({len(evidence_cols)}): {evidence_cols}")
 
+    request_used_cols_raw = _detect_used_evidence_cols(df, evidence_cols_raw)
+    request_used_cols = [c for c in request_used_cols_raw if c in nodes]
+    skipped_used = sorted(set(request_used_cols_raw) - set(request_used_cols))
+    if skipped_used:
+        log(f"[WARN] Request-used evidence columns not present in BN nodes: {skipped_used}")
+
+    graph_nodes, graph_edges = _filter_graph_scope(
+        nodes,
+        edges,
+        target_col=args.target_col,
+        used_evidence_cols=request_used_cols_raw,
+    )
+    log(f"Graph scoped nodes ({len(graph_nodes)}): {graph_nodes}")
+
     discretizers: Dict[str, Dict[str, Any]] = {}
     for col in evidence_cols:
         discretizers[col] = _build_discretizer_for_col(
@@ -477,9 +721,15 @@ def main() -> None:
     overlay_limit = int(args.max_overlay_graphs)
     overlay_unlimited = overlay_limit <= 0
 
+    graph_pos: Optional[Dict[str, np.ndarray]] = None
     if not args.no_graphs:
+        G_graph = nx.DiGraph()
+        G_graph.add_nodes_from(graph_nodes)
+        G_graph.add_edges_from(graph_edges)
+        graph_pos = _compute_layout_positions(G_graph)
+
         structure_png = out_dir / "bn_graph_inference_structure.png"
-        _draw_structure_graph(nodes, edges, structure_png)
+        _draw_structure_graph(graph_nodes, graph_edges, structure_png, pos=graph_pos)
         log(f"Wrote {structure_png}")
 
     for idx, row in df.iterrows():
@@ -532,13 +782,23 @@ def main() -> None:
 
         if not args.no_graphs and (overlay_unlimited or overlays_written < overlay_limit):
             overlay_png = out_dir / f"bn_graph_inference_overlay_{_safe_name(pid)}.png"
+            node_annotations = _build_node_annotations(
+                graph_nodes=graph_nodes,
+                evidence_states=evidence_states,
+                row=row,
+                target_col=args.target_col,
+                pred_state=str(pred_state),
+                pred_prob=float(pred_prob),
+            )
             _draw_overlay_graph(
-                nodes=nodes,
-                edges=edges,
+                nodes=graph_nodes,
+                edges=graph_edges,
                 target_col=args.target_col,
                 person_id=pid,
                 evidence_states=evidence_states,
                 posterior=posterior,
+                node_annotations=node_annotations,
+                pos=graph_pos,
                 out_png=overlay_png,
             )
             overlays_written += 1

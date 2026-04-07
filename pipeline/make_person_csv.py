@@ -53,6 +53,10 @@ from shared.artifact_contracts import (
     require_columns,
 )
 from shared.path_policy import candidate_roots, resolve_existing_path, resolve_output_dir, to_portable
+from shared.sklearn_compat import ensure_sklearn_pickle_compat
+
+
+ensure_sklearn_pickle_compat()
 
 MODELS_DIR = "models"
 ARTIFACTS_DIR_CANDIDATES = [root / "artifacts" for root in candidate_roots()]

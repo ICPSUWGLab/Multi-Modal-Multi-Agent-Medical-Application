@@ -23,4 +23,5 @@ export type ApiResponse = {
 export type SelectedImage = {
   key: string;
   url: string;
+  warnings?: string[];
 };

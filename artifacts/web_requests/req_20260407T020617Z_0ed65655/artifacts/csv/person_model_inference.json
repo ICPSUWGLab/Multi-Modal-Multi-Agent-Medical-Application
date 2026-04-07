@@ -1,0 +1,52 @@
+{
+  "row_count": 3,
+  "rows": [
+    {
+      "person_id": "111",
+      "model_slug": "alzheimer_mri_4_classes_dataset",
+      "model_prefix": "m1",
+      "model_name": "alzheimer_mri_4_classes_dataset.pt",
+      "model_type": "image",
+      "record_id": "alzheimer_mri_4_classes_dataset::P:/Code/Research Study/Alex/artifacts/web_requests/req_20260407T020617Z_0ed65655/inputs/img_no_img1.jpg",
+      "true_label": null,
+      "pred_label": 2,
+      "confidence": 0.8385303616523743,
+      "p_true": null,
+      "margin": null,
+      "sc": -0.8385303616523743,
+      "correct": 0,
+      "input_path": "P:/Code/Research Study/Alex/artifacts/web_requests/req_20260407T020617Z_0ed65655/inputs/img_no_img1.jpg"
+    },
+    {
+      "person_id": "111",
+      "model_slug": "alzheimer_s_disease_dataset",
+      "model_prefix": "m2",
+      "model_name": "alzheimer_s_disease_dataset.pkl",
+      "model_type": "tabular",
+      "record_id": "alzheimer_s_disease_dataset::row_0",
+      "true_label": 0,
+      "pred_label": 0,
+      "confidence": 0.9525,
+      "p_true": 0.9525,
+      "margin": 0.905,
+      "sc": 0.9525,
+      "correct": 1
+    },
+    {
+      "person_id": "111",
+      "model_slug": "alzheimer_s_disease_multiclass_images_dataset",
+      "model_prefix": "m3",
+      "model_name": "alzheimer_s_disease_multiclass_images_dataset.pt",
+      "model_type": "image",
+      "record_id": "alzheimer_s_disease_multiclass_images_dataset::P:/Code/Research Study/Alex/artifacts/web_requests/req_20260407T020617Z_0ed65655/inputs/img_no_img1.jpg",
+      "true_label": null,
+      "pred_label": 2,
+      "confidence": 0.9962211847305298,
+      "p_true": null,
+      "margin": null,
+      "sc": -0.9962211847305298,
+      "correct": 0,
+      "input_path": "P:/Code/Research Study/Alex/artifacts/web_requests/req_20260407T020617Z_0ed65655/inputs/img_no_img1.jpg"
+    }
+  ]
+}

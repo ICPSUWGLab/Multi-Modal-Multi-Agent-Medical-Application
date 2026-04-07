@@ -2,6 +2,11 @@ import { useState } from "react";
 import type { SelectedImage } from "../types/api";
 import type { RunHistoryItem } from "../types/history";
 import { downloadAllImages, downloadImage } from "../utils/imageDownloads";
+import {
+  downloadRunAsJson,
+  downloadRunSummaryReport,
+} from "../utils/runExports";
+import { downloadRunAsPdf } from "../utils/pdfExports";
 import ModelPredictions from "./ModelPredictions";
 import ExplanatoryImages from "./ExplanatoryImages";
 
@@ -21,8 +26,22 @@ function HistoryRunCard({
   const [expanded, setExpanded] = useState(false);
   const [showPredictionsSection, setShowPredictionsSection] = useState(true);
   const [showImagesSection, setShowImagesSection] = useState(true);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const formattedDate = new Date(item.createdAt).toLocaleString();
+
+  const handlePdfDownload = async () => {
+    try {
+      setExportingPdf(true);
+      await downloadRunAsPdf(item);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to generate PDF report.";
+      onError(message);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
@@ -77,6 +96,15 @@ function HistoryRunCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePdfDownload}
+            disabled={exportingPdf}
+            className="rounded-2xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {exportingPdf ? "Generating PDF..." : "Download PDF"}
+          </button>
+
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}

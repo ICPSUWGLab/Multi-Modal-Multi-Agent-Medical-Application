@@ -1,6 +1,6 @@
 # Web Upload Inference Service
 
-Request-scoped inference pipeline for tabular + image Alzheimer models with generated explainability artifacts (CVaR, correlation, Bayesian-network structure/overlay graphs).
+Request based inference pipeline for tabular and image Alzheimer models with generated explainability artifacts (CVaR, correlation, Bayesian-network structure/overlay graphs).
 
 ## What this service does
 
@@ -9,9 +9,9 @@ For each `POST /infer/upload` request, the system:
 1. Stages uploads into a new request folder.
 2. Scores uploaded records/images with discovered models.
 3. Builds request artifacts (wide model CSV, CVaR, correlations, BN posterior + graphs).
-4. Returns a compact diagnosis payload with artifact URLs.
+4. Returns a diagnosis payload with artifact URLs.
 
-Main orchestration entry point: [`run_upload_inference()`](pipeline/web_inference_orchestrator.py:819)
+Main entry point: [`run_upload_inference()`](pipeline/web_inference_orchestrator.py:819)
 
 ---
 
@@ -80,7 +80,7 @@ Response includes:
 - `person_id`
 - `diagnosis`
 - `model_predictions`
-- `explanatory_images` (absolute URLs)
+- `explanatory_images`
 
 ### `GET /infer/artifacts/{request_id}/{image_key}`
 
@@ -140,11 +140,11 @@ Artifact collection logic: [`_collect_artifacts()`](pipeline/web_inference_orche
 
 ---
 
-## Model assignment behavior (important)
+## Model assignment behavior
 
 ### Tabular uploads
 
-CSV files are matched to tabular model slugs by expected-column overlap:
+CSV files are matched to tabular model slugs by expected column overlap:
 
 - scoring: [`_score_tabular_upload_for_slug()`](pipeline/web_inference_orchestrator.py:319)
 - assignment: [`_assign_csv_uploads_to_slugs()`](pipeline/web_inference_orchestrator.py:353)
@@ -154,8 +154,6 @@ CSV files are matched to tabular model slugs by expected-column overlap:
 Image files are assigned by positional modulo across discovered image slugs:
 
 - [`_assign_image_uploads_to_slugs()`](pipeline/web_inference_orchestrator.py:422)
-
-That means one uploaded image can feed multiple image-model slugs when uploads are fewer than discovered image models.
 
 ---
 
@@ -170,7 +168,7 @@ Current rendering behavior:
 
 - request-specific graph node scope (used evidence + target)
 - structure and overlay share the same per-request node positions
-- overlay includes node-level annotations (`raw`, discretized `state`, target `pred/prob`)
+- overlay includes node-level annotations (model nodes: `pred/conf`, target: `pred/prob`)
 
 ---
 

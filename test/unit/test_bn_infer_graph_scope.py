@@ -87,7 +87,7 @@ def test_filter_graph_scope_keeps_used_nodes_missing_from_bn_as_isolated_nodes()
     assert scoped_edges == [("m1_confidence", "target")]
 
 
-def test_build_node_annotations_includes_raw_state_and_target_posterior():
+def test_build_node_annotations_includes_model_pred_conf_and_target_posterior():
     row = pd.Series({"m1_confidence": 0.81234})
     out = _build_node_annotations(
         graph_nodes=["m1_confidence", "m4_confidence", "target"],
@@ -96,10 +96,10 @@ def test_build_node_annotations_includes_raw_state_and_target_posterior():
         target_col="target",
         pred_state="1",
         pred_prob=0.9231,
+        model_predictions_by_prefix={"m1": {"pred_label": 1, "pred_class": "yes", "confidence": 0.81234}},
     )
 
-    assert out["m1_confidence"].startswith("raw=0.812")
-    assert "state=2" in out["m1_confidence"]
-    assert out["m4_confidence"] == "raw=missing"
+    assert out["m1_confidence"] == "pred=1 | conf=0.812"
+    assert out["m4_confidence"] == "pred=NA | conf=NA"
     assert out["target"] == "pred=1 (0.923)"
 

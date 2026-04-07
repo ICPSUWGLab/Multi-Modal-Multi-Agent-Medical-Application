@@ -357,6 +357,14 @@ def run_tabular_single(
     slug = guess_slug_from_model_path(model_path)
     pipe, exp = get_tabular_pipe(model_path)
 
+    class_names: Optional[List[str]] = None
+    classes_attr = getattr(pipe, "classes_", None)
+    if classes_attr is not None:
+        try:
+            class_names = [str(x) for x in list(classes_attr)]
+        except Exception:
+            class_names = None
+
     df = pd.read_csv(csv_path)
     log_debug(
         f"[{slug}] using CSV={csv_path.name} | shape={df.shape} | "
@@ -534,6 +542,10 @@ def run_tabular_single(
         margin = float("nan")
 
     pred = int(y_pred)
+    pred_class = None
+    if class_names is not None and 0 <= pred < len(class_names):
+        pred_class = class_names[pred]
+
     if y_true is None:
         correct = float("nan")
         sc = float("nan")
@@ -551,6 +563,7 @@ def run_tabular_single(
         "record_id": f"{slug}::row_{idx}",
         "true_label": y_true,
         "pred_label": pred,
+        "pred_class": pred_class,
         "confidence": conf,
         "p_true": p_true,
         "margin": margin,
@@ -739,6 +752,15 @@ def run_image_single(
     pred  = int(np.argmax(probs))
     conf  = float(np.max(probs))
 
+    pred_class = None
+    if info2 and "classes" in info2:
+        try:
+            classes_local = list(info2["classes"])
+            if 0 <= pred < len(classes_local):
+                pred_class = str(classes_local[pred])
+        except Exception:
+            pred_class = None
+
     p_true = float("nan"); margin = float("nan"); correct = 0
     true_idx = None
     if info2 and "classes" in info2:
@@ -769,6 +791,7 @@ def run_image_single(
         "record_id": f"{slug}::{to_portable(img_path)}",
         "true_label": int(true_idx) if true_idx is not None else None,
         "pred_label": pred,
+        "pred_class": pred_class,
         "confidence": conf,
         "p_true": p_true,
         "margin": margin,
@@ -817,6 +840,7 @@ def _build_inference_row(*, person_id: str, model_slug: str, res: Dict[str, Any]
         "record_id": _json_safe_value(res.get("record_id")),
         "true_label": true_label,
         "pred_label": pred_label,
+        "pred_class": _json_safe_value(res.get("pred_class")),
         "confidence": _json_safe_value(res.get("confidence")),
         "p_true": _json_safe_value(res.get("p_true")),
         "margin": _json_safe_value(res.get("margin")),

@@ -14,7 +14,11 @@ import numpy as np
 import pandas as pd
 from pgmpy.inference import VariableElimination
 
-from shared.artifact_contracts import PERSON_MODELS_WIDE_CSV, require_columns
+from shared.artifact_contracts import (
+    PERSON_MODEL_INFERENCE_JSON,
+    PERSON_MODELS_WIDE_CSV,
+    require_columns,
+)
 from shared.path_policy import resolve_existing_path, resolve_output_dir
 
 
@@ -58,6 +62,76 @@ def _normalize_person_id_text(raw: Any, *, fallback: str) -> str:
 
     text = str(raw).strip()
     return text if text else fallback
+
+
+def _model_prefix_from_node(node: str) -> Optional[str]:
+    m = re.match(r"^(m\d+)_", str(node))
+    if not m:
+        return None
+    return str(m.group(1))
+
+
+def _format_pred_text(value: Any) -> str:
+    if value is None:
+        return "NA"
+
+    num = pd.to_numeric(pd.Series([value]), errors="coerce").iloc[0]
+    if np.isfinite(num):
+        xf = float(num)
+        if xf.is_integer():
+            return str(int(xf))
+        return f"{xf:.3f}"
+
+    text = str(value).strip()
+    return text if text else "NA"
+
+
+def _format_conf_text(value: Any) -> str:
+    num = pd.to_numeric(pd.Series([value]), errors="coerce").iloc[0]
+    if np.isfinite(num):
+        return f"{float(num):.3f}"
+    return "NA"
+
+
+def _load_model_predictions_by_person(path: Optional[Path]) -> Dict[str, Dict[str, Dict[str, Any]]]:
+    """Load per-person model prediction/confidence from person_model_inference.json."""
+    out: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    if path is None or not path.exists():
+        return out
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        log(f"[WARN] Failed to read model inference payload {path}: {e}")
+        return out
+
+    rows: Any
+    if isinstance(payload, dict):
+        rows = payload.get("rows", [])
+    elif isinstance(payload, list):
+        rows = payload
+    else:
+        rows = []
+
+    if not isinstance(rows, list):
+        return out
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        model_prefix = str(row.get("model_prefix", "")).strip()
+        if not model_prefix:
+            continue
+
+        person_id = _normalize_person_id_text(row.get("person_id"), fallback="")
+        by_person = out.setdefault(person_id, {})
+        by_person[model_prefix] = {
+            "pred_label": row.get("pred_label"),
+            "pred_class": row.get("pred_class"),
+            "confidence": row.get("confidence"),
+        }
+
+    return out
 
 
 def _bn_nodes_edges(bn) -> Tuple[List[str], List[Tuple[str, str]]]:
@@ -444,12 +518,9 @@ def _draw_overlay_graph(
 
     _apply_dynamic_margins(pos)
 
-    evidence_lines = [f"{k}={v}" for k, v in sorted(evidence_states.items())]
     post_sorted = sorted(posterior.items(), key=lambda kv: kv[1], reverse=True)
     posterior_lines = [f"{k}: {v:.4f}" for k, v in post_sorted]
-    text = [f"person_id={person_id}", "", "Evidence states:"]
-    text.extend(evidence_lines if evidence_lines else ["(none)"])
-    text.extend(["", f"Posterior {target_col}:"])
+    text = [f"person_id={person_id}", "", f"Posterior {target_col}:"]
     text.extend(posterior_lines if posterior_lines else ["(unavailable)"])
 
     plt.gcf().text(
@@ -477,21 +548,26 @@ def _build_node_annotations(
     target_col: str,
     pred_state: str,
     pred_prob: float,
+    model_predictions_by_prefix: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, str]:
     out: Dict[str, str] = {}
+    pred_map = model_predictions_by_prefix or {}
 
     for n in graph_nodes:
         if n == target_col:
             out[n] = f"pred={pred_state} ({pred_prob:.3f})"
             continue
 
-        if n in evidence_states:
-            raw = row.get(n)
-            raw_num = pd.to_numeric(pd.Series([raw]), errors="coerce").iloc[0]
-            raw_text = f"{float(raw_num):.3f}" if np.isfinite(raw_num) else str(raw)
-            out[n] = f"raw={raw_text} | state={evidence_states[n]}"
-        else:
-            out[n] = "raw=missing"
+        node_prefix = _model_prefix_from_node(str(n))
+        pred_conf = pred_map.get(node_prefix or "")
+
+        pred_label = pred_conf.get("pred_label") if isinstance(pred_conf, dict) else None
+        conf_value = pred_conf.get("confidence") if isinstance(pred_conf, dict) else None
+        if conf_value is None:
+            conf_value = row.get(n)
+
+        pred_label_text = _format_pred_text(pred_label)
+        out[n] = f"pred={pred_label_text} | conf={_format_conf_text(conf_value)}"
 
     return out
 
@@ -570,16 +646,14 @@ def _apply_dynamic_margins(pos: Dict[str, np.ndarray]) -> None:
 
 
 def _pick_annotation_offsets(pos: Dict[str, np.ndarray]) -> Dict[str, Tuple[float, float]]:
-    """Pick annotation direction per node (up/down/left/right) by local spacing."""
+    """Pick annotation direction per node (up/down only) by local spacing."""
     out: Dict[str, Tuple[float, float]] = {}
     if not pos:
         return out
 
     dirs: List[Tuple[float, float]] = [
-        (0.00, 0.10),   # up
-        (0.00, -0.11),  # down
-        (-0.12, 0.00),  # left
-        (0.12, 0.00),   # right
+        (0.00, 0.12),   # up
+        (0.00, -0.13),  # down
     ]
 
     for node, p in pos.items():
@@ -591,10 +665,10 @@ def _pick_annotation_offsets(pos: Dict[str, np.ndarray]) -> Dict[str, Tuple[floa
         ]
 
         if not others:
-            out[node] = (0.0, 0.10)
+            out[node] = (0.0, 0.12)
             continue
 
-        best = (0.0, 0.10)
+        best = (0.0, 0.12)
         best_score = -1.0
         for dx, dy in dirs:
             cx, cy = x + dx, y + dy
@@ -630,6 +704,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--bins", type=int, default=3, help="Default discretization bins before alignment to BN state count.")
     p.add_argument("--person_id", default="", help="Optional person_id filter.")
     p.add_argument(
+        "--model_inference_json",
+        default="",
+        help=(
+            "Optional person_model_inference.json path used to annotate model nodes "
+            "with prediction and confidence. If omitted, auto-detects next to --csv."
+        ),
+    )
+    p.add_argument(
         "--max_overlay_graphs",
         type=int,
         default=20,
@@ -645,6 +727,15 @@ def main() -> None:
     csv_path = resolve_existing_path(args.csv, must_exist=True)
     bn_path = resolve_existing_path(args.bn_model, must_exist=True)
     ref_path = resolve_existing_path(args.reference_csv, must_exist=True)
+
+    model_inference_path: Optional[Path] = None
+    if str(args.model_inference_json).strip():
+        model_inference_path = resolve_existing_path(args.model_inference_json, must_exist=True)
+    else:
+        candidate = csv_path.parent / PERSON_MODEL_INFERENCE_JSON
+        if candidate.exists():
+            model_inference_path = candidate
+
     out_dir = resolve_output_dir(args.out_dir, default_rel="artifacts/bn_inference")
 
     with open(bn_path, "rb") as f:
@@ -688,6 +779,10 @@ def main() -> None:
     log(f"BN model={bn_path}")
     log(f"Rows to infer={len(df)}")
     log(f"Evidence columns used ({len(evidence_cols)}): {evidence_cols}")
+    if model_inference_path is not None:
+        log(f"Model inference JSON={model_inference_path}")
+
+    model_predictions_by_person = _load_model_predictions_by_person(model_inference_path)
 
     request_used_cols_raw = _detect_used_evidence_cols(df, evidence_cols_raw)
     request_used_cols = [c for c in request_used_cols_raw if c in nodes]
@@ -782,6 +877,10 @@ def main() -> None:
 
         if not args.no_graphs and (overlay_unlimited or overlays_written < overlay_limit):
             overlay_png = out_dir / f"bn_graph_inference_overlay_{_safe_name(pid)}.png"
+            model_predictions_for_pid = model_predictions_by_person.get(pid)
+            if model_predictions_for_pid is None:
+                model_predictions_for_pid = model_predictions_by_person.get("", {})
+
             node_annotations = _build_node_annotations(
                 graph_nodes=graph_nodes,
                 evidence_states=evidence_states,
@@ -789,6 +888,7 @@ def main() -> None:
                 target_col=args.target_col,
                 pred_state=str(pred_state),
                 pred_prob=float(pred_prob),
+                model_predictions_by_prefix=model_predictions_for_pid,
             )
             _draw_overlay_graph(
                 nodes=graph_nodes,

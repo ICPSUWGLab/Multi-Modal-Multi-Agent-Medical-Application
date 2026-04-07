@@ -14,6 +14,11 @@ import type { ApiResponse, SelectedImage } from "../types/api";
 import type { RunHistoryItem } from "../types/history";
 import { saveRunToHistory } from "../utils/historyStorage";
 import { downloadAllImages, downloadImage } from "../utils/imageDownloads";
+import {
+  buildSuspiciousResultWarnings,
+  validateUploadedImages,
+  type ImageValidationIssue,
+} from "../utils/imageValidation";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -32,6 +37,12 @@ function HomePage() {
   const [showPredictionsSection, setShowPredictionsSection] = useState(true);
   const [showImagesSection, setShowImagesSection] = useState(true);
 
+  const [imageConfirmationChecked, setImageConfirmationChecked] =
+    useState(false);
+  const [validationMessages, setValidationMessages] = useState<
+    ImageValidationIssue[]
+  >([]);
+
   const handleCsvChange = (e: ChangeEvent<HTMLInputElement>) => {
     setCsvFiles(e.target.files);
   };
@@ -40,10 +51,26 @@ function HomePage() {
     setImageFiles(e.target.files);
   };
 
-  const csvFileNames = csvFiles ? Array.from(csvFiles).map((file) => file.name) : [];
+  const csvFileNames = csvFiles
+    ? Array.from(csvFiles).map((file) => file.name)
+    : [];
   const imageFileNames = imageFiles
     ? Array.from(imageFiles).map((file) => file.name)
     : [];
+
+  const imageWarningsByFile = useMemo(() => {
+    const warningMap = new Map<string, string[]>();
+
+    for (const issue of validationMessages) {
+      if (issue.level !== "warning" || !issue.fileName) continue;
+
+      const existing = warningMap.get(issue.fileName) ?? [];
+      existing.push(issue.message);
+      warningMap.set(issue.fileName, existing);
+    }
+
+    return warningMap;
+  }, [validationMessages]);
 
   const imagePreviewItems = useMemo(() => {
     if (!imageFiles) return [];
@@ -56,8 +83,9 @@ function HomePage() {
         file.type.startsWith("image/") ||
         /\.(jpg|jpeg|png|bmp|gif|tif|tiff|webp)$/i.test(file.name),
       url: URL.createObjectURL(file),
+      warnings: imageWarningsByFile.get(file.name) ?? [],
     }));
-  }, [imageFiles]);
+  }, [imageFiles, imageWarningsByFile]);
 
   useEffect(() => {
     return () => {
@@ -66,6 +94,37 @@ function HomePage() {
       }
     };
   }, [imagePreviewItems]);
+
+  useEffect(() => {
+    const runValidation = async () => {
+      if (!imageFiles || imageFiles.length === 0) {
+        setValidationMessages([]);
+        setImageConfirmationChecked(false);
+        return;
+      }
+
+      const files = Array.from(imageFiles);
+      const result = await validateUploadedImages(files);
+      setValidationMessages(result.issues);
+
+      if (files.length === 0) {
+        setImageConfirmationChecked(false);
+      }
+    };
+
+    void runValidation();
+  }, [imageFiles]);
+
+  const resultWarnings = useMemo(() => {
+    if (!result) return [];
+
+    return buildSuspiciousResultWarnings({
+      modelPredictionCount: result.model_predictions.length,
+      explanatoryImageCount: Object.keys(result.explanatory_images).length,
+      diagnosisSource: result.diagnosis.source,
+      predictions: result.model_predictions,
+    });
+  }, [result]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -77,6 +136,22 @@ function HomePage() {
 
     if (!hasCsv && !hasImages) {
       setError("Please select at least one CSV or image file.");
+      return;
+    }
+
+    const validationErrors = validationMessages.filter(
+      (msg) => msg.level === "error"
+    );
+
+    if (validationErrors.length > 0) {
+      setError("Please resolve the upload validation errors before submitting.");
+      return;
+    }
+
+    if (hasImages && !imageConfirmationChecked) {
+      setError(
+        "Please confirm that the uploaded images are intended brain scan / MRI-related inputs."
+      );
       return;
     }
 
@@ -161,18 +236,27 @@ function HomePage() {
             loading={loading}
             error={error}
             showUploadSection={showUploadSection}
+            imageConfirmationChecked={imageConfirmationChecked}
+            validationMessages={validationMessages}
             onToggleSection={() => setShowUploadSection((prev) => !prev)}
             onPersonIdChange={setPersonId}
             onCsvChange={handleCsvChange}
             onImageChange={handleImageChange}
             onSubmit={handleSubmit}
-            onPreviewImage={(key, url) => setSelectedImage({ key, url })}
+            onPreviewImage={(key, url, warnings) =>
+              setSelectedImage({ key, url, warnings })
+            }
+            onImageConfirmationChange={setImageConfirmationChecked}
           />
         </section>
 
         <section className="lg:col-span-7">
           <div className="space-y-6">
-            <ResultsSummary result={result} loading={loading} />
+            <ResultsSummary
+              result={result}
+              loading={loading}
+              resultWarnings={resultWarnings}
+            />
 
             {result && (
               <ModelPredictions
@@ -195,7 +279,9 @@ function HomePage() {
                 onDownloadSingle={(url, filename) =>
                   downloadImage(url, filename, setError)
                 }
-                onPreviewImage={(key, url) => setSelectedImage({ key, url })}
+                onPreviewImage={(key, url) =>
+                  setSelectedImage({ key, url, warnings: [] })
+                }
               />
             )}
           </div>

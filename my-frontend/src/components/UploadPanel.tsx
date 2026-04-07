@@ -7,6 +7,13 @@ type ImagePreviewItem = {
   type: string;
   isPreviewable: boolean;
   url: string;
+  warnings?: string[];
+};
+
+type ValidationMessage = {
+  level: "error" | "warning";
+  message: string;
+  fileName?: string;
 };
 
 type UploadPanelProps = {
@@ -17,12 +24,15 @@ type UploadPanelProps = {
   loading: boolean;
   error: string;
   showUploadSection: boolean;
+  imageConfirmationChecked: boolean;
+  validationMessages: ValidationMessage[];
   onToggleSection: () => void;
   onPersonIdChange: (value: string) => void;
   onCsvChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onImageChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: FormEvent) => void;
-  onPreviewImage: (key: string, url: string) => void;
+  onPreviewImage: (key: string, url: string, warnings?: string[]) => void;
+  onImageConfirmationChange: (checked: boolean) => void;
 };
 
 function UploadPanel({
@@ -33,13 +43,24 @@ function UploadPanel({
   loading,
   error,
   showUploadSection,
+  imageConfirmationChecked,
+  validationMessages,
   onToggleSection,
   onPersonIdChange,
   onCsvChange,
   onImageChange,
   onSubmit,
   onPreviewImage,
+  onImageConfirmationChange,
 }: UploadPanelProps) {
+  const hasValidationErrors = validationMessages.some(
+    (msg) => msg.level === "error"
+  );
+
+  const sharedImageErrors = validationMessages.filter(
+    (msg) => msg.level === "error"
+  );
+
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-4">
@@ -150,50 +171,109 @@ function UploadPanel({
                     Selected Image Previews
                   </p>
 
-                  <div className="max-h-80 overflow-y-auto pr-2">
+                  <div className="max-h-96 overflow-y-auto pr-2">
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {imagePreviewItems.map((item) => (
-                        <div
-                          key={item.id}
-                          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
-                        >
-                          {item.isPreviewable ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onPreviewImage(item.name, item.url)
-                              }
-                              className="block w-full"
-                            >
-                              <img
-                                src={item.url}
-                                alt={item.name}
-                                className="h-28 w-full object-cover"
-                              />
-                            </button>
-                          ) : (
-                            <div className="flex h-28 items-center justify-center bg-slate-100 px-2 text-center text-xs text-slate-500">
-                              Preview not available
-                            </div>
-                          )}
+                      {imagePreviewItems.map((item) => {
+                        const hasWarnings =
+                          !!item.warnings && item.warnings.length > 0;
 
-                          <div className="border-t border-slate-200 px-3 py-2">
-                            <p className="truncate text-xs font-medium text-slate-700">
-                              {item.name}
-                            </p>
+                        return (
+                          <div
+                            key={item.id}
+                            className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                          >
+                            {item.isPreviewable ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPreviewImage(
+                                    item.name,
+                                    item.url,
+                                    item.warnings
+                                  )
+                                }
+                                className="relative block w-full"
+                              >
+                                <img
+                                  src={item.url}
+                                  alt={item.name}
+                                  className="h-28 w-full object-cover"
+                                />
+
+                                {hasWarnings && (
+                                  <div className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-white shadow-md ring-2 ring-white">
+                                    !
+                                  </div>
+                                )}
+                              </button>
+                            ) : (
+                              <div className="relative flex h-28 items-center justify-center bg-slate-100 px-2 text-center text-xs text-slate-500">
+                                Preview not available
+                                {hasWarnings && (
+                                  <div className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-white shadow-md ring-2 ring-white">
+                                    !
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="border-t border-slate-200 px-3 py-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="truncate text-xs font-medium text-slate-700">
+                                  {item.name}
+                                </p>
+
+                                {hasWarnings && (
+                                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                                    Warning
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
+
+                  <label className="mt-5 flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-4 ring-1 ring-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={imageConfirmationChecked}
+                      onChange={(e) =>
+                        onImageConfirmationChange(e.target.checked)
+                      }
+                      className="mt-1 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-400"
+                    />
+                    <span className="text-sm text-slate-700">
+                      I confirm that the uploaded images are intended to be brain
+                      scan / MRI-related inputs and not unrelated photos.
+                    </span>
+                  </label>
                 </div>
               )}
             </div>
           </div>
 
+          {sharedImageErrors.length > 0 && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-sm font-semibold text-red-700">
+                Upload validation errors
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700">
+                {sharedImageErrors.map((msg, index) => (
+                  <li key={`error-${index}`}>
+                    {msg.fileName ? `${msg.fileName}: ` : ""}
+                    {msg.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || hasValidationErrors}
             className="inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
           >
             {loading ? "Analyzing..." : "Upload and Run Inference"}

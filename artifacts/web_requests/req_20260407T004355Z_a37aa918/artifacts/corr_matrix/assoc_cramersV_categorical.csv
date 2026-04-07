@@ -1,6 +1,0 @@
-,target,m1_correct,m2_correct,m3_correct,m4_correct
-target,1.0,0.0,0.0,0.0,0.0
-m1_correct,0.0,1.0,0.0,0.0,0.0
-m2_correct,0.0,0.0,1.0,0.0,0.0
-m3_correct,0.0,0.0,0.0,1.0,0.0
-m4_correct,0.0,0.0,0.0,0.0,1.0

@@ -1,2 +1,0 @@
-Country,Age,Gender,Education Level,BMI,Physical Activity Level,Smoking Status,Alcohol Consumption,Diabetes,Hypertension,Cholesterol Level,Family History of Alzheimer’s,Cognitive Test Score,Depression Level,Sleep Quality,Dietary Habits,Air Pollution Exposure,Employment Status,Marital Status,Genetic Risk Factor (APOE-ε4 allele),Social Engagement Level,Income Level,Stress Levels,Urban vs Rural Living,Alzheimer’s Diagnosis,PatientID
-China,67,Female,11,23.6,Low,Current,Regularly,No,No,High,No,49,Low,Good,Unhealthy,Low,Unemployed,Widowed,No,Low,Medium,High,Urban,Yes,1

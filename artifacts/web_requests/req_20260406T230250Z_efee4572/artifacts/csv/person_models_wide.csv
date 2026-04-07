@@ -1,2 +1,0 @@
-person_id,target,m1_confidence,m1_correct,m1_p_true,m1_margin,m1_sc,m2_confidence,m2_correct,m2_p_true,m2_margin,m2_sc,m3_confidence,m3_correct,m3_p_true,m3_margin,m3_sc,m4_confidence,m4_correct,m4_p_true,m4_margin,m4_sc
-1,1,0.9814361929893494,0,,,-0.9814361929893494,0.8625,1,0.8625,0.7250000000000001,0.8625,0.9868152141571045,0,,,-0.9868152141571045,,,,,

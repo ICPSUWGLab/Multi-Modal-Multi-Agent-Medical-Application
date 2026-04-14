@@ -12,6 +12,7 @@ _TOP_LEVEL_KEYS = {
     "person_id",
     "diagnosis",
     "model_predictions",
+    "image_model_trace",
     "explanatory_images",
 }
 
@@ -61,6 +62,18 @@ def _assert_payload_contract(payload: dict, *, expected_yes_no: str, expected_bi
     assert explanatory_images
     assert set(explanatory_images.keys()).issubset(_EXPLANATORY_IMAGE_KEYS)
     assert all(isinstance(v, str) and v for v in explanatory_images.values())
+
+    image_model_trace = payload["image_model_trace"]
+    assert isinstance(image_model_trace, list)
+    for item in image_model_trace:
+        assert isinstance(item, dict)
+        assert isinstance(item.get("input_image"), str) and item["input_image"]
+        preds = item.get("predictions")
+        assert isinstance(preds, list)
+        for pred in preds:
+            assert isinstance(pred, dict)
+            assert "model_slug" in pred
+            assert "pred_label" in pred
 
 
 @pytest.mark.parametrize(

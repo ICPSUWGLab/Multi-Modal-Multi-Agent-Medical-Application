@@ -793,10 +793,51 @@ def _build_user_model_predictions(model_inference: Dict[str, Any]) -> List[Dict[
             "pred_label": pred_raw,
             "confidence": row.get("confidence"),
         }
+        input_path = row.get("input_path")
+        if input_path is not None:
+            item["input_path"] = input_path
         yes_no = _yes_no_from_binary(pred_bin)
         if yes_no is not None:
             item["alzheimers_yes_no"] = yes_no
         out.append(item)
+    return out
+
+
+def _build_user_image_model_trace(model_inference: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rows = model_inference.get("rows", []) if isinstance(model_inference, dict) else []
+
+    by_image: Dict[str, List[Dict[str, Any]]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("model_type", "")).strip().lower() != "image":
+            continue
+
+        image_path = row.get("input_path")
+        if not isinstance(image_path, str) or not image_path.strip():
+            continue
+
+        pred_raw = row.get("pred_label")
+        pred_bin = _to_binary_label(pred_raw)
+        by_image.setdefault(image_path, []).append(
+            {
+                "model_slug": row.get("model_slug"),
+                "model_name": row.get("model_name"),
+                "pred_label": pred_raw,
+                "pred_class": row.get("pred_class"),
+                "confidence": row.get("confidence"),
+                "alzheimers_yes_no": _yes_no_from_binary(pred_bin),
+            }
+        )
+
+    out: List[Dict[str, Any]] = []
+    for image_path in sorted(by_image.keys()):
+        out.append(
+            {
+                "input_image": image_path,
+                "predictions": by_image[image_path],
+            }
+        )
     return out
 
 
@@ -1023,6 +1064,7 @@ def run_upload_inference(
             "source": alzheimers_inference_payload.get("final_source"),
         },
         "model_predictions": _build_user_model_predictions(model_inference_payload),
+        "image_model_trace": _build_user_image_model_trace(model_inference_payload),
         "explanatory_images": _build_user_explanatory_images(artifacts_payload),
     }
 

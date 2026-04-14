@@ -49,6 +49,7 @@ def test_build_user_model_predictions_compacts_fields():
                 "model_type": "tabular",
                 "pred_label": 1,
                 "confidence": 0.91,
+                "input_path": "artifacts/web_requests/req_x/inputs/img1.jpg",
                 "record_id": "ignored",
             }
         ]
@@ -57,7 +58,46 @@ def test_build_user_model_predictions_compacts_fields():
     assert len(out) == 1
     assert out[0]["model_slug"] == "alzheimer_s_disease_dataset"
     assert out[0]["alzheimers_yes_no"] == "yes"
+    assert out[0]["input_path"] == "artifacts/web_requests/req_x/inputs/img1.jpg"
     assert "record_id" not in out[0]
+
+
+def test_build_user_image_model_trace_groups_predictions_by_input_image():
+    inp = {
+        "rows": [
+            {
+                "model_slug": "alzheimer_mri_4_classes_dataset",
+                "model_name": "a.pt",
+                "model_type": "image",
+                "pred_label": 1,
+                "pred_class": "MildDemented",
+                "confidence": 0.82,
+                "input_path": "artifacts/web_requests/req_x/inputs/img1.jpg",
+            },
+            {
+                "model_slug": "alzheimer_s_disease_multiclass_images_dataset",
+                "model_name": "b.pt",
+                "model_type": "image",
+                "pred_label": 0,
+                "pred_class": "NonDemented",
+                "confidence": 0.73,
+                "input_path": "artifacts/web_requests/req_x/inputs/img1.jpg",
+            },
+            {
+                "model_slug": "alzheimer_s_disease_dataset",
+                "model_name": "c.pkl",
+                "model_type": "tabular",
+                "pred_label": 1,
+                "confidence": 0.91,
+            },
+        ]
+    }
+
+    out = orch._build_user_image_model_trace(inp)
+    assert len(out) == 1
+    assert out[0]["input_image"] == "artifacts/web_requests/req_x/inputs/img1.jpg"
+    assert len(out[0]["predictions"]) == 2
+    assert out[0]["predictions"][0]["model_slug"] == "alzheimer_mri_4_classes_dataset"
 
 
 def test_build_user_explanatory_images_filters_to_expected_keys():

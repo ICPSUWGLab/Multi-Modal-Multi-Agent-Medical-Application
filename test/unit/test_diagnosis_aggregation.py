@@ -1,4 +1,5 @@
 import pipeline.web_inference_orchestrator as orch
+from pathlib import Path
 
 
 def test_derive_alzheimers_inference_prefers_tabular_majority_over_bn():
@@ -117,4 +118,21 @@ def test_build_user_explanatory_images_filters_to_expected_keys():
         "cvar_distribution_png": "e.png",
         "cvar_by_model_png": "d.png",
     }
+
+
+def test_assign_image_uploads_to_slugs_maps_all_images_to_each_model():
+    image_paths = [Path("inputs/img1.jpg"), Path("inputs/img2.jpg")]
+    image_slugs = [
+        "alzheimer_mri_4_classes_dataset",
+        "alzheimer_s_disease_multiclass_images_dataset",
+    ]
+
+    out = orch._assign_image_uploads_to_slugs(
+        image_upload_paths=image_paths,
+        image_slugs=image_slugs,
+    )
+
+    assert set(out.keys()) == set(image_slugs)
+    for slug in image_slugs:
+        assert out[slug] == image_paths
 

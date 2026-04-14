@@ -423,16 +423,16 @@ def _assign_image_uploads_to_slugs(
     *,
     image_upload_paths: Sequence[Path],
     image_slugs: Sequence[str],
-) -> Dict[str, Path]:
+) -> Dict[str, List[Path]]:
     if not image_slugs:
         return {}
     if not image_upload_paths:
         return {}
 
     ordered = list(image_upload_paths)
-    out: Dict[str, Path] = {}
-    for i, slug in enumerate(image_slugs):
-        out[slug] = ordered[i % len(ordered)]
+    out: Dict[str, List[Path]] = {}
+    for slug in image_slugs:
+        out[slug] = list(ordered)
     return out
 
 
@@ -441,7 +441,7 @@ def _build_manifest_for_assignments(
     manifest_path: Path,
     person_id: str,
     tabular_assignments: Dict[str, Dict[str, Any]],
-    image_assignments: Dict[str, Path],
+    image_assignments: Dict[str, List[Path]],
 ) -> None:
     row: Dict[str, Any] = {"person_id": person_id, "target": ""}
 
@@ -452,8 +452,9 @@ def _build_manifest_for_assignments(
         row[f"{base}__key_val"] = str(info.get("key_val", person_id))
         row[f"{base}__row_index"] = int(info.get("row_index", 0))
 
-    for slug, path in image_assignments.items():
-        row[f"img__{slug}"] = to_portable(Path(path).resolve())
+    for slug, paths in image_assignments.items():
+        resolved = [to_portable(Path(p).resolve()) for p in paths]
+        row[f"img__{slug}"] = ";".join(resolved)
 
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame([row]).to_csv(manifest_path, index=False)

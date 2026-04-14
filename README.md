@@ -80,7 +80,59 @@ Response includes:
 - `person_id`
 - `diagnosis`
 - `model_predictions`
+- `image_model_trace`
 - `explanatory_images`
+
+`image_model_trace` groups predictions by uploaded image, and each image entry includes one prediction per discovered image model.
+
+Example response shape:
+
+```json
+{
+  "person_id": "4758",
+  "diagnosis": {
+    "alzheimers_yes_no": "yes",
+    "alzheimers_binary": 1,
+    "source": "tabular_model_majority"
+  },
+  "model_predictions": [
+    {
+      "model_slug": "alzheimer_s_disease_dataset",
+      "model_name": "alzheimer_s_disease_dataset.pkl",
+      "model_type": "tabular",
+      "pred_label": 1,
+      "confidence": 0.8625,
+      "alzheimers_yes_no": "yes"
+    }
+  ],
+  "image_model_trace": [
+    {
+      "input_image": "artifacts/web_requests/req_.../inputs/img1_yes_img1.jpg",
+      "predictions": [
+        {
+          "model_slug": "alzheimer_mri_4_classes_dataset",
+          "model_name": "alzheimer_mri_4_classes_dataset.pt",
+          "pred_label": 1,
+          "pred_class": "MildDemented",
+          "confidence": 0.88,
+          "alzheimers_yes_no": null
+        },
+        {
+          "model_slug": "alzheimer_s_disease_multiclass_images_dataset",
+          "model_name": "alzheimer_s_disease_multiclass_images_dataset.pt",
+          "pred_label": 0,
+          "pred_class": "NonDemented",
+          "confidence": 0.91,
+          "alzheimers_yes_no": "no"
+        }
+      ]
+    }
+  ],
+  "explanatory_images": {
+    "bn_overlay_png": "http://127.0.0.1:8000/infer/artifacts/req_.../bn_overlay_png"
+  }
+}
+```
 
 ### `GET /infer/artifacts/{request_id}/{image_key}`
 
@@ -151,7 +203,7 @@ CSV files are matched to tabular model slugs by expected column overlap:
 
 ### Image uploads
 
-Image files are assigned by positional modulo across discovered image slugs:
+All uploaded images are evaluated by each discovered image model slug:
 
 - [`_assign_image_uploads_to_slugs()`](pipeline/web_inference_orchestrator.py:422)
 

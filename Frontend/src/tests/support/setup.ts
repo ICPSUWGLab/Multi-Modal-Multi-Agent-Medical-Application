@@ -39,4 +39,10 @@ beforeEach(() => {
     writable: true,
     value: vi.fn(() => {}),
   });
+
+  Object.defineProperty(HTMLAnchorElement.prototype, "click", {
+    configurable: true,
+    writable: true,
+    value: vi.fn(),
+  });
 });

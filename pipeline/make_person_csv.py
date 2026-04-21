@@ -942,15 +942,21 @@ def choose_datum_for_model(
                 imgs = [resolve_manifest_cell_path(x) for x in str(manifest_row[c]).split(";") if x]
                 imgs = [p for p in imgs if p is not None]
                 if imgs:
-                    log_debug(f"[{slug}] image matched by slug: {c} -> {imgs[0].name}")
-                    return "image", {"img": imgs[0]}
+                    log_debug(
+                        f"[{slug}] image matched by slug: {c} -> "
+                        + ", ".join([x.name for x in imgs])
+                    )
+                    return "image", {"imgs": imgs}
         for c in img_cols:
             if pd.notna(manifest_row[c]) and str(manifest_row[c]).strip():
                 imgs = [resolve_manifest_cell_path(x) for x in str(manifest_row[c]).split(";") if x]
                 imgs = [p for p in imgs if p is not None]
                 if imgs:
-                    log_debug(f"[{slug}] image fallback: {c} -> {imgs[0].name}")
-                    return "image", {"img": imgs[0]}
+                    log_debug(
+                        f"[{slug}] image fallback: {c} -> "
+                        + ", ".join([x.name for x in imgs])
+                    )
+                    return "image", {"imgs": imgs}
 
     raise RuntimeError(f"Could not map model '{mpath.name}' to a manifest datum.")
 
@@ -1146,26 +1152,60 @@ def main():
                     log_debug(traceback.format_exc())
                     res = None
             else:
-                log_debug(f"[{slug}] IMAGE -> {payload['img'].name}")
-                try:
-                    res = run_image_single(mp, metrics, meta, img_path=payload["img"])
-                except Exception as e:
-                    log_error(f"[{slug}] ERROR during image predict: {e}")
-                    log_debug(traceback.format_exc())
+                imgs_payload = list(payload.get("imgs") or [])
+                if not imgs_payload:
+                    single_img = payload.get("img")
+                    if single_img is not None:
+                        imgs_payload = [single_img]
+
+                image_results: List[Dict[str, Any]] = []
+                for img_path in imgs_payload:
+                    log_debug(f"[{slug}] IMAGE -> {img_path.name}")
+                    try:
+                        one_res = run_image_single(mp, metrics, meta, img_path=img_path)
+                    except Exception as e:
+                        log_error(f"[{slug}] ERROR during image predict for {img_path.name}: {e}")
+                        log_debug(traceback.format_exc())
+                        one_res = None
+
+                    if one_res is None:
+                        continue
+
+                    one_res["person_id"] = pid
+                    inference_rows.append(
+                        _build_inference_row(
+                            person_id=pid,
+                            model_slug=slug,
+                            res=one_res,
+                            prefix_map=prefix_map,
+                        )
+                    )
+                    image_results.append(one_res)
+
+                if image_results:
+                    scored = [
+                        x
+                        for x in image_results
+                        if isinstance(x.get("confidence"), (int, float)) and np.isfinite(float(x.get("confidence")))
+                    ]
+                    res = max(scored, key=lambda x: float(x.get("confidence"))) if scored else image_results[0]
+                    produced_per_model[slug] += len(image_results)
+                else:
                     res = None
 
             if res is not None:
                 res["person_id"] = pid
                 person_results[slug] = res
-                inference_rows.append(
-                    _build_inference_row(
-                        person_id=pid,
-                        model_slug=slug,
-                        res=res,
-                        prefix_map=prefix_map,
+                if kind != "image":
+                    inference_rows.append(
+                        _build_inference_row(
+                            person_id=pid,
+                            model_slug=slug,
+                            res=res,
+                            prefix_map=prefix_map,
+                        )
                     )
-                )
-                produced_per_model[slug] += 1
+                    produced_per_model[slug] += 1
             else:
                 log_once(
                     f"no_result::{slug}",

@@ -1,0 +1,11 @@
+{
+  "name": "web-upload-inference-service",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix Frontend run test",
+    "test:watch": "npm --prefix Frontend run test:watch",
+    "frontend:dev": "npm --prefix Frontend run dev",
+    "frontend:build": "npm --prefix Frontend run build",
+    "frontend:lint": "npm --prefix Frontend run lint"
+  }
+}

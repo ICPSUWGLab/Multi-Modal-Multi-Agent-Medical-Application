@@ -203,3 +203,9 @@ Run tests:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+Frontend tests live in [`Frontend`](Frontend/README.md). You can now run them from the repository root with:
+
+```powershell
+npm.cmd test
+```

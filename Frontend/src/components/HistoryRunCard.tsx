@@ -2,12 +2,10 @@ import { useState } from "react";
 import type { SelectedImage } from "../types/api";
 import type { RunHistoryItem } from "../types/history";
 import { downloadAllImages, downloadImage } from "../utils/imageDownloads";
-import {
-  downloadRunAsJson,
-  downloadRunSummaryReport,
-} from "../utils/runExports";
 import { downloadRunAsPdf } from "../utils/pdfExports";
 import ModelPredictions from "./ModelPredictions";
+import CsvModelTrace from "./CsvModelTrace";
+import ImageModelTrace from "./ImageModelTrace";
 import ExplanatoryImages from "./ExplanatoryImages";
 
 type HistoryRunCardProps = {
@@ -25,6 +23,8 @@ function HistoryRunCard({
 }: HistoryRunCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [showPredictionsSection, setShowPredictionsSection] = useState(true);
+  const [showCsvTraceSection, setShowCsvTraceSection] = useState(true);
+  const [showImageTraceSection, setShowImageTraceSection] = useState(true);
   const [showImagesSection, setShowImagesSection] = useState(true);
   const [exportingPdf, setExportingPdf] = useState(false);
 
@@ -171,6 +171,19 @@ function HistoryRunCard({
             predictions={item.result.model_predictions}
             showPredictionsSection={showPredictionsSection}
             onToggleSection={() => setShowPredictionsSection((prev) => !prev)}
+          />
+
+          <CsvModelTrace
+            traces={item.result.csv_model_trace ?? []}
+            showCsvTraceSection={showCsvTraceSection}
+            onToggleSection={() => setShowCsvTraceSection((prev) => !prev)}
+          />
+
+          <ImageModelTrace
+            traces={item.result.image_model_trace ?? []}
+            showImageTraceSection={showImageTraceSection}
+            onToggleSection={() => setShowImageTraceSection((prev) => !prev)}
+            onPreviewImage={(key, url) => onPreviewImage({ key, url })}
           />
 
           <ExplanatoryImages

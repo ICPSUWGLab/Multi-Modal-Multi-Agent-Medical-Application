@@ -569,6 +569,7 @@ def run_tabular_single(
         "margin": margin,
         "sc": sc,
         "correct": correct,
+        "input_path": to_portable(csv_path),
     }
 
 

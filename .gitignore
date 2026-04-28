@@ -3,3 +3,8 @@ artifacts/web_requests/
 __pycache__/
 .pytest_cache/
 *.pyc
+node_modules/
+dist/
+coverage/
+.venv/
+venv/

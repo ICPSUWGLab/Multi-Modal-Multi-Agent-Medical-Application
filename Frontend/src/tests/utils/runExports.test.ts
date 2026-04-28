@@ -37,8 +37,8 @@ describe("runExports", () => {
     downloadRunAsJson(sampleHistoryItem);
     downloadRunSummaryReport(sampleHistoryItem);
 
-    const jsonBlob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as InspectableBlob;
-    const textBlob = vi.mocked(URL.createObjectURL).mock.calls[1][0] as InspectableBlob;
+    const jsonBlob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as unknown as InspectableBlob;
+    const textBlob = vi.mocked(URL.createObjectURL).mock.calls[1][0] as unknown as InspectableBlob;
 
     const jsonText = String(jsonBlob.parts[0]);
     const reportText = String(textBlob.parts[0]);

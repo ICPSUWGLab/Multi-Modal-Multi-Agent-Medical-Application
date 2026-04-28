@@ -21,6 +21,8 @@ def _diagnosis_result(label: str) -> dict:
                 "confidence": 0.91,
             }
         ],
+        "csv_model_trace": [],
+        "image_model_trace": [],
         "explanatory_images": {"bn_overlay_png": "artifacts/x.png"},
     }
 

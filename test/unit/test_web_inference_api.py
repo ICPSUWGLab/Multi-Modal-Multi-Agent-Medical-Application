@@ -36,6 +36,8 @@ def _diag_payload(label: str) -> dict:
                 "confidence": 0.91,
             }
         ],
+        "csv_model_trace": [],
+        "image_model_trace": [],
         "explanatory_images": {"bn_overlay_png": "artifacts/x.png"},
     }
 
@@ -63,6 +65,8 @@ def _seed_request_summary(
             "source": "first_tabular_model",
         },
         "model_predictions": [],
+        "csv_model_trace": [],
+        "image_model_trace": [],
         "explanatory_images": image_map,
     }
     (request_dir / "result_summary.json").write_text(json.dumps(summary), encoding="utf-8")
@@ -259,6 +263,8 @@ def test_infer_upload_maps_explanatory_images_to_absolute_urls(monkeypatch, tmp_
                 "source": "first_tabular_model",
             },
             "model_predictions": [],
+            "csv_model_trace": [],
+            "image_model_trace": [],
             "explanatory_images": {"bn_overlay_png": img_rel},
         }
 
@@ -274,6 +280,103 @@ def test_infer_upload_maps_explanatory_images_to_absolute_urls(monkeypatch, tmp_
     url = body["explanatory_images"]["bn_overlay_png"]
     assert url.startswith("http://testserver/infer/artifacts/")
     assert url.endswith(f"/{req_id}/bn_overlay_png")
+
+
+def test_infer_upload_maps_image_model_trace_input_images_to_absolute_urls(monkeypatch, tmp_path):
+    requests_root = tmp_path / "web_requests"
+    req_id = "req_20260305T000000Z_imgtrace"
+    rel_input = f"artifacts/web_requests/{req_id}/inputs/img1_scan.jpg"
+    _write_png(
+        requests_root / req_id / "inputs" / "img1_scan.jpg",
+        b"\xff\xd8\xff\xe0fakejpeg",
+    )
+
+    cfg = WebInferenceConfig(requests_root=str(requests_root))
+
+    def fake_run_upload_inference(*, csv_uploads, image_uploads, config, person_id):
+        return {
+            "person_id": "pid-77",
+            "diagnosis": {
+                "alzheimers_yes_no": "yes",
+                "alzheimers_binary": 1,
+                "source": "first_tabular_model",
+            },
+            "model_predictions": [],
+            "csv_model_trace": [],
+            "image_model_trace": [
+                {
+                    "input_image": rel_input,
+                    "predictions": [
+                        {
+                            "model_slug": "alzheimer_mri_4_classes_dataset",
+                            "pred_label": 1,
+                        }
+                    ],
+                }
+            ],
+            "explanatory_images": {},
+        }
+
+    monkeypatch.setattr(api, "run_upload_inference", fake_run_upload_inference)
+    app = api.build_app(cfg)
+    client = TestClient(app)
+
+    files = [("img", ("scan.jpg", b"fakeimg1", "image/jpeg"))]
+    resp = client.post("/infer/upload", files=files)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    url = body["image_model_trace"][0]["input_image"]
+    assert url.startswith("http://testserver/infer/inputs/")
+    assert url.endswith(f"/{req_id}/inputs/img1_scan.jpg")
+
+
+def test_infer_upload_maps_csv_model_trace_input_csvs_to_absolute_urls(monkeypatch, tmp_path):
+    requests_root = tmp_path / "web_requests"
+    req_id = "req_20260305T000000Z_csvtrace"
+    rel_input = f"artifacts/web_requests/{req_id}/inputs/csv1_normalized.csv"
+    csv_path = requests_root / req_id / "inputs" / "csv1_normalized.csv"
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    csv_path.write_text("x,y\n1,2\n", encoding="utf-8")
+
+    cfg = WebInferenceConfig(requests_root=str(requests_root))
+
+    def fake_run_upload_inference(*, csv_uploads, image_uploads, config, person_id):
+        return {
+            "person_id": "pid-77",
+            "diagnosis": {
+                "alzheimers_yes_no": "yes",
+                "alzheimers_binary": 1,
+                "source": "first_tabular_model",
+            },
+            "model_predictions": [],
+            "csv_model_trace": [
+                {
+                    "input_csv": rel_input,
+                    "predictions": [
+                        {
+                            "model_slug": "alzheimer_s_disease_dataset",
+                            "pred_label": 1,
+                        }
+                    ],
+                }
+            ],
+            "image_model_trace": [],
+            "explanatory_images": {},
+        }
+
+    monkeypatch.setattr(api, "run_upload_inference", fake_run_upload_inference)
+    app = api.build_app(cfg)
+    client = TestClient(app)
+
+    files = [("csv", ("clinical.csv", b"x,y\n1,2\n", "text/csv"))]
+    resp = client.post("/infer/upload", files=files)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    url = body["csv_model_trace"][0]["input_csv"]
+    assert url.startswith("http://testserver/infer/inputs/")
+    assert url.endswith(f"/{req_id}/inputs/csv1_normalized.csv")
 
 
 def test_get_explanatory_image_returns_png_for_allowed_key(tmp_path):
@@ -297,6 +400,33 @@ def test_get_explanatory_image_returns_png_for_allowed_key(tmp_path):
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("image/png")
     assert resp.content == png_bytes
+
+
+def test_get_uploaded_input_image_returns_request_staged_file(tmp_path):
+    requests_root = tmp_path / "web_requests"
+    req_id = "req_20260305T000000Z_inputfeed"
+    input_path = requests_root / req_id / "inputs" / "img1_scan.jpg"
+    input_bytes = _write_png(input_path, b"\xff\xd8\xff\xe0fakejpeg")
+
+    app = api.build_app(WebInferenceConfig(requests_root=str(requests_root)))
+    client = TestClient(app)
+
+    resp = client.get(f"/infer/inputs/{req_id}/inputs/img1_scan.jpg")
+    assert resp.status_code == 200
+    assert resp.content == input_bytes
+
+
+def test_get_uploaded_input_image_rejects_paths_outside_inputs(tmp_path):
+    requests_root = tmp_path / "web_requests"
+    req_id = "req_20260305T000000Z_inputoops"
+    _write_png(requests_root / req_id / "artifacts" / "x.png")
+
+    app = api.build_app(WebInferenceConfig(requests_root=str(requests_root)))
+    client = TestClient(app)
+
+    resp = client.get(f"/infer/inputs/{req_id}/artifacts/x.png")
+    assert resp.status_code == 404
+    assert "not found" in resp.json()["detail"].lower()
 
 
 def test_get_explanatory_image_rejects_unknown_key(tmp_path):

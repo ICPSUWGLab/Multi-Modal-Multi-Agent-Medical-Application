@@ -101,6 +101,47 @@ def test_build_user_image_model_trace_groups_predictions_by_input_image():
     assert out[0]["predictions"][0]["model_slug"] == "alzheimer_mri_4_classes_dataset"
 
 
+def test_build_user_csv_model_trace_groups_predictions_by_input_csv():
+    inp = {
+        "rows": [
+            {
+                "model_slug": "alzheimer_s_disease_dataset",
+                "model_name": "a.pkl",
+                "model_type": "tabular",
+                "pred_label": 1,
+                "pred_class": "yes",
+                "true_label": 1,
+                "confidence": 0.91,
+                "correct": 1,
+                "input_path": "artifacts/web_requests/req_x/inputs/csv1_normalized.csv",
+            },
+            {
+                "model_slug": "alzheimers_prediction_dataset_global",
+                "model_name": "b.pkl",
+                "model_type": "tabular",
+                "pred_label": 0,
+                "confidence": 0.73,
+                "input_path": "artifacts/web_requests/req_x/inputs/csv1_normalized.csv",
+            },
+            {
+                "model_slug": "alzheimer_mri_4_classes_dataset",
+                "model_name": "c.pt",
+                "model_type": "image",
+                "pred_label": 1,
+                "confidence": 0.82,
+                "input_path": "artifacts/web_requests/req_x/inputs/img1.jpg",
+            },
+        ]
+    }
+
+    out = orch._build_user_csv_model_trace(inp)
+    assert len(out) == 1
+    assert out[0]["input_csv"] == "artifacts/web_requests/req_x/inputs/csv1_normalized.csv"
+    assert len(out[0]["predictions"]) == 2
+    assert out[0]["predictions"][0]["model_slug"] == "alzheimer_s_disease_dataset"
+    assert out[0]["predictions"][0]["true_label"] == 1
+
+
 def test_build_user_explanatory_images_filters_to_expected_keys():
     artifacts = {
         "bn_overlay_png": "a.png",

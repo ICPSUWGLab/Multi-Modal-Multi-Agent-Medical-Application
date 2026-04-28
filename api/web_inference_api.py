@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import argparse
 import json
+import mimetypes
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -27,12 +28,14 @@ _EXPLANATORY_IMAGE_KEYS = {
 }
 
 
-def _extract_request_id_from_artifact_path(raw_path: str) -> Optional[str]:
+def _extract_request_parts_from_path(raw_path: str) -> Optional[tuple[str, Path]]:
     p = Path(str(raw_path).strip())
     parts = p.parts
     for i, part in enumerate(parts):
         if part == "web_requests" and (i + 1) < len(parts):
-            return parts[i + 1]
+            request_id = parts[i + 1]
+            rel = Path(*parts[i + 2 :]) if (i + 2) < len(parts) else Path()
+            return request_id, rel
     return None
 
 
@@ -54,12 +57,30 @@ def _validate_image_key(image_key: str) -> str:
     return key
 
 
+def _validate_request_rel_path(raw_path: str) -> Path:
+    text = str(raw_path).strip()
+    if not text:
+        raise ValueError("Relative request path is required")
+
+    rel = Path(text)
+    if rel.is_absolute():
+        raise ValueError("Relative request path must not be absolute")
+    if any(part in {"..", ""} for part in rel.parts):
+        raise ValueError("Invalid relative request path")
+    return rel
+
+
 def _is_within(path: Path, root: Path) -> bool:
     try:
         path.resolve().relative_to(root.resolve())
         return True
     except Exception:
         return False
+
+
+def _guess_media_type(path: Path) -> str:
+    guessed, _ = mimetypes.guess_type(str(path))
+    return guessed or "application/octet-stream"
 
 
 def _map_explanatory_images_to_absolute_urls(
@@ -75,8 +96,9 @@ def _map_explanatory_images_to_absolute_urls(
     mapped: Dict[str, Any] = {}
     for key, raw in images.items():
         if key in _EXPLANATORY_IMAGE_KEYS and isinstance(raw, str) and raw.strip():
-            request_id = _extract_request_id_from_artifact_path(raw)
-            if request_id:
+            request_parts = _extract_request_parts_from_path(raw)
+            if request_parts is not None:
+                request_id, _ = request_parts
                 url = request.url_for(
                     "get_explanatory_image",
                     request_id=request_id,
@@ -87,6 +109,86 @@ def _map_explanatory_images_to_absolute_urls(
         mapped[key] = raw
 
     out["explanatory_images"] = mapped
+    return out
+
+
+def _map_image_model_trace_to_absolute_urls(
+    result: Dict[str, Any],
+    *,
+    request: Request,
+) -> Dict[str, Any]:
+    out = dict(result)
+    raw_trace = out.get("image_model_trace")
+    if not isinstance(raw_trace, list):
+        return out
+
+    mapped_trace: List[Dict[str, Any]] = []
+    for item in raw_trace:
+        if not isinstance(item, dict):
+            mapped_trace.append(item)
+            continue
+
+        mapped_item = dict(item)
+        raw_input = mapped_item.get("input_image")
+        request_parts = (
+            _extract_request_parts_from_path(raw_input)
+            if isinstance(raw_input, str) and raw_input.strip()
+            else None
+        )
+        if request_parts is not None:
+            request_id, rel_path = request_parts
+            if rel_path.parts and rel_path.parts[0] == "inputs":
+                mapped_item["input_image"] = str(
+                    request.url_for(
+                        "get_uploaded_input_file",
+                        request_id=request_id,
+                        input_rel_path=rel_path.as_posix(),
+                    )
+                )
+
+        mapped_trace.append(mapped_item)
+
+    out["image_model_trace"] = mapped_trace
+    return out
+
+
+def _map_csv_model_trace_to_absolute_urls(
+    result: Dict[str, Any],
+    *,
+    request: Request,
+) -> Dict[str, Any]:
+    out = dict(result)
+    raw_trace = out.get("csv_model_trace")
+    if not isinstance(raw_trace, list):
+        return out
+
+    mapped_trace: List[Dict[str, Any]] = []
+    for item in raw_trace:
+        if not isinstance(item, dict):
+            mapped_trace.append(item)
+            continue
+
+        mapped_item = dict(item)
+        raw_input = mapped_item.get("input_csv")
+        request_parts = (
+            _extract_request_parts_from_path(raw_input)
+            if isinstance(raw_input, str) and raw_input.strip()
+            else None
+        )
+        if request_parts is not None:
+            request_id, rel_path = request_parts
+            if rel_path.parts and rel_path.parts[0] == "inputs":
+                mapped_item["input_csv"] = str(
+                    request.url_for(
+                        "get_uploaded_input_file",
+                        request_id=request_id,
+                        input_rel_path=rel_path.as_posix(),
+                    )
+                )
+
+        mapped_trace.append(mapped_item)
+
+    out["csv_model_trace"] = mapped_trace
     return out
 
 
@@ -167,6 +269,23 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
             raise FileNotFoundError("image not found")
         return target
 
+    def _resolve_request_scoped_file(request_id: str, rel_path: str) -> Path:
+        req_id = _validate_request_id(request_id)
+        rel = _validate_request_rel_path(rel_path)
+
+        request_dir = (requests_root / req_id).resolve()
+        if not request_dir.exists() or not request_dir.is_dir():
+            raise FileNotFoundError("request_id not found")
+        if not _is_within(request_dir, requests_root):
+            raise ValueError("Resolved request directory escaped requests root")
+
+        target = (request_dir / rel).resolve()
+        if not _is_within(target, request_dir):
+            raise ValueError("Resolved path escaped request directory")
+        if not target.exists() or not target.is_file():
+            raise FileNotFoundError("request-scoped file not found")
+        return target
+
     async def _collect_named_uploads(request: Request) -> tuple[List[NamedUpload], List[NamedUpload], Optional[str]]:
         form = await request.form()
 
@@ -216,11 +335,36 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
     def get_explanatory_image(request_id: str, image_key: str) -> FileResponse:
         try:
             img = _resolve_explanatory_image_path(request_id=request_id, image_key=image_key)
-            return FileResponse(path=str(img), media_type="image/png", filename=img.name)
+            return FileResponse(
+                path=str(img),
+                media_type=_guess_media_type(img),
+                filename=img.name,
+            )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
         except FileNotFoundError:
             raise HTTPException(status_code=404, detail="Requested explanatory image was not found")
+
+    @app.get(
+        "/infer/inputs/{request_id}/{input_rel_path:path}",
+        name="get_uploaded_input_file",
+    )
+    def get_uploaded_input_file(request_id: str, input_rel_path: str) -> FileResponse:
+        try:
+            rel = _validate_request_rel_path(input_rel_path)
+            if not rel.parts or rel.parts[0] != "inputs":
+                raise FileNotFoundError("Requested input file was not found")
+
+            img = _resolve_request_scoped_file(request_id=request_id, rel_path=rel.as_posix())
+            return FileResponse(
+                path=str(img),
+                media_type=_guess_media_type(img),
+                filename=img.name,
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="Requested input file was not found")
 
     @app.post("/infer/upload")
     async def infer_upload(request: Request) -> Dict[str, Any]:
@@ -239,7 +383,10 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
                 config=cfg,
                 person_id=(person_id.strip() if person_id else None),
             )
-            return _map_explanatory_images_to_absolute_urls(result, request=request)
+            result = _map_explanatory_images_to_absolute_urls(result, request=request)
+            result = _map_image_model_trace_to_absolute_urls(result, request=request)
+            result = _map_csv_model_trace_to_absolute_urls(result, request=request)
+            return result
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
         except RuntimeError as e:

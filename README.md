@@ -80,10 +80,15 @@ Response includes:
 - `person_id`
 - `diagnosis`
 - `model_predictions`
+- `csv_model_trace`
 - `image_model_trace`
 - `explanatory_images`
 
+`csv_model_trace` groups tabular predictions by uploaded CSV, and each CSV entry includes one prediction per tabular model that used that CSV.
+When served through the API, `csv_model_trace[].input_csv` is converted into a browser-safe URL for the staged request CSV.
+
 `image_model_trace` groups predictions by uploaded image, and each image entry includes one prediction per discovered image model.
+When served through the API, `image_model_trace[].input_image` is converted into a browser-safe URL for the staged request image.
 
 Example response shape:
 
@@ -105,9 +110,26 @@ Example response shape:
       "alzheimers_yes_no": "yes"
     }
   ],
+  "csv_model_trace": [
+    {
+      "input_csv": "http://127.0.0.1:8000/infer/inputs/req_.../inputs/csv1_normalized.csv",
+      "predictions": [
+        {
+          "model_slug": "alzheimer_s_disease_dataset",
+          "model_name": "alzheimer_s_disease_dataset.pkl",
+          "pred_label": 1,
+          "pred_class": null,
+          "true_label": null,
+          "confidence": 0.8625,
+          "correct": null,
+          "alzheimers_yes_no": "yes"
+        }
+      ]
+    }
+  ],
   "image_model_trace": [
     {
-      "input_image": "artifacts/web_requests/req_.../inputs/img1_yes_img1.jpg",
+      "input_image": "http://127.0.0.1:8000/infer/inputs/req_.../inputs/img1_yes_img1.jpg",
       "predictions": [
         {
           "model_slug": "alzheimer_mri_4_classes_dataset",
@@ -143,6 +165,10 @@ Allowed keys:
 - `association_heatmap_png`
 - `cvar_distribution_png`
 - `cvar_by_model_png`
+
+### `GET /infer/inputs/{request_id}/{input_rel_path}`
+
+Serves a staged uploaded image from the request `inputs/` folder so the frontend can render image-specific result previews.
 
 ---
 

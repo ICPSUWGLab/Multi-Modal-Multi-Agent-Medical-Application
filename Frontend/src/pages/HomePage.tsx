@@ -8,6 +8,8 @@ import {
 import UploadPanel from "../components/UploadPanel";
 import ResultsSummary from "../components/ResultsSummary";
 import ModelPredictions from "../components/ModelPredictions";
+import CsvModelTrace from "../components/CsvModelTrace";
+import ImageModelTrace from "../components/ImageModelTrace";
 import ExplanatoryImages from "../components/ExplanatoryImages";
 import ImageModal from "../components/ImageModal";
 import type { ApiResponse, SelectedImage } from "../types/api";
@@ -35,6 +37,8 @@ function HomePage() {
 
   const [showUploadSection, setShowUploadSection] = useState(true);
   const [showPredictionsSection, setShowPredictionsSection] = useState(true);
+  const [showCsvTraceSection, setShowCsvTraceSection] = useState(true);
+  const [showImageTraceSection, setShowImageTraceSection] = useState(true);
   const [showImagesSection, setShowImagesSection] = useState(true);
 
   const [imageConfirmationChecked, setImageConfirmationChecked] =
@@ -260,6 +264,29 @@ function HomePage() {
                 showPredictionsSection={showPredictionsSection}
                 onToggleSection={() =>
                   setShowPredictionsSection((prev) => !prev)
+                }
+              />
+            )}
+
+            {result && (
+              <CsvModelTrace
+                traces={result.csv_model_trace ?? []}
+                showCsvTraceSection={showCsvTraceSection}
+                onToggleSection={() =>
+                  setShowCsvTraceSection((prev) => !prev)
+                }
+              />
+            )}
+
+            {result && (
+              <ImageModelTrace
+                traces={result.image_model_trace ?? []}
+                showImageTraceSection={showImageTraceSection}
+                onToggleSection={() =>
+                  setShowImageTraceSection((prev) => !prev)
+                }
+                onPreviewImage={(key, url) =>
+                  setSelectedImage({ key, url, warnings: [] })
                 }
               />
             )}

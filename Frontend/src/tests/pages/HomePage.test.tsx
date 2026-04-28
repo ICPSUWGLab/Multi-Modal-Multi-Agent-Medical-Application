@@ -182,6 +182,21 @@ vi.mock("../../components/ModelPredictions", () => ({
   ),
 }));
 
+vi.mock("../../components/CsvModelTrace", () => ({
+  default: ({
+    traces,
+    onToggleSection,
+  }: {
+    traces: Array<{ input_csv: string }>;
+    onToggleSection: () => void;
+  }) => (
+    <div>
+      <span>CSV Trace Count: {traces.length}</span>
+      <button onClick={onToggleSection}>Toggle CSV Trace Section</button>
+    </div>
+  ),
+}));
+
 vi.mock("../../components/ImageModelTrace", () => ({
   default: ({
     traces,
@@ -350,6 +365,7 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByText("Download From Modal"));
     fireEvent.click(screen.getByText("Close Image Modal"));
     fireEvent.click(screen.getByText("Toggle Prediction Section"));
+    fireEvent.click(screen.getByText("Toggle CSV Trace Section"));
     fireEvent.click(screen.getByText("Toggle Image Trace Section"));
     fireEvent.click(screen.getByText("Toggle Image Section"));
     fireEvent.click(screen.getByText("Toggle Upload"));
@@ -361,6 +377,7 @@ describe("HomePage", () => {
     expect(formData.getAll("img")).toHaveLength(1);
     expect(screen.getByText("Result Person: person-123")).toBeInTheDocument();
     expect(screen.getByText("Warnings Count: 1")).toBeInTheDocument();
+    expect(screen.getByText("CSV Trace Count: 1")).toBeInTheDocument();
     expect(screen.getByText("Image Trace Count: 1")).toBeInTheDocument();
     expect(downloadAllImages).toHaveBeenCalledWith(
       sampleApiResponse.explanatory_images,

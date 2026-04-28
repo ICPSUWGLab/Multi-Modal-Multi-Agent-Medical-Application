@@ -23,6 +23,7 @@
             "alzheimers_yes_no": "no"
         }
     ],
+    "csv_model_trace": [],
     "image_model_trace": [],
     "explanatory_images": {
         "bn_overlay_png": "artifacts/web_requests/req_20260304T145910Z_51724593/artifacts/bn_inference/bn_graph_inference_overlay_4751.png",

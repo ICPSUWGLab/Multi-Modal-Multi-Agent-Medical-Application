@@ -140,7 +140,7 @@ def _map_image_model_trace_to_absolute_urls(
             if rel_path.parts and rel_path.parts[0] == "inputs":
                 mapped_item["input_image"] = str(
                     request.url_for(
-                        "get_uploaded_input_image",
+                        "get_uploaded_input_file",
                         request_id=request_id,
                         input_rel_path=rel_path.as_posix(),
                     )
@@ -149,6 +149,46 @@ def _map_image_model_trace_to_absolute_urls(
         mapped_trace.append(mapped_item)
 
     out["image_model_trace"] = mapped_trace
+    return out
+
+
+def _map_csv_model_trace_to_absolute_urls(
+    result: Dict[str, Any],
+    *,
+    request: Request,
+) -> Dict[str, Any]:
+    out = dict(result)
+    raw_trace = out.get("csv_model_trace")
+    if not isinstance(raw_trace, list):
+        return out
+
+    mapped_trace: List[Dict[str, Any]] = []
+    for item in raw_trace:
+        if not isinstance(item, dict):
+            mapped_trace.append(item)
+            continue
+
+        mapped_item = dict(item)
+        raw_input = mapped_item.get("input_csv")
+        request_parts = (
+            _extract_request_parts_from_path(raw_input)
+            if isinstance(raw_input, str) and raw_input.strip()
+            else None
+        )
+        if request_parts is not None:
+            request_id, rel_path = request_parts
+            if rel_path.parts and rel_path.parts[0] == "inputs":
+                mapped_item["input_csv"] = str(
+                    request.url_for(
+                        "get_uploaded_input_file",
+                        request_id=request_id,
+                        input_rel_path=rel_path.as_posix(),
+                    )
+                )
+
+        mapped_trace.append(mapped_item)
+
+    out["csv_model_trace"] = mapped_trace
     return out
 
 
@@ -307,13 +347,13 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
 
     @app.get(
         "/infer/inputs/{request_id}/{input_rel_path:path}",
-        name="get_uploaded_input_image",
+        name="get_uploaded_input_file",
     )
-    def get_uploaded_input_image(request_id: str, input_rel_path: str) -> FileResponse:
+    def get_uploaded_input_file(request_id: str, input_rel_path: str) -> FileResponse:
         try:
             rel = _validate_request_rel_path(input_rel_path)
             if not rel.parts or rel.parts[0] != "inputs":
-                raise FileNotFoundError("Requested input image was not found")
+                raise FileNotFoundError("Requested input file was not found")
 
             img = _resolve_request_scoped_file(request_id=request_id, rel_path=rel.as_posix())
             return FileResponse(
@@ -324,7 +364,7 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
         except FileNotFoundError:
-            raise HTTPException(status_code=404, detail="Requested input image was not found")
+            raise HTTPException(status_code=404, detail="Requested input file was not found")
 
     @app.post("/infer/upload")
     async def infer_upload(request: Request) -> Dict[str, Any]:
@@ -345,6 +385,7 @@ def build_app(cfg: WebInferenceConfig) -> FastAPI:
             )
             result = _map_explanatory_images_to_absolute_urls(result, request=request)
             result = _map_image_model_trace_to_absolute_urls(result, request=request)
+            result = _map_csv_model_trace_to_absolute_urls(result, request=request)
             return result
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e

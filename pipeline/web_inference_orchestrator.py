@@ -842,6 +842,46 @@ def _build_user_image_model_trace(model_inference: Dict[str, Any]) -> List[Dict[
     return out
 
 
+def _build_user_csv_model_trace(model_inference: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rows = model_inference.get("rows", []) if isinstance(model_inference, dict) else []
+
+    by_csv: Dict[str, List[Dict[str, Any]]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("model_type", "")).strip().lower() != "tabular":
+            continue
+
+        csv_path = row.get("input_path")
+        if not isinstance(csv_path, str) or not csv_path.strip():
+            continue
+
+        pred_raw = row.get("pred_label")
+        pred_bin = _to_binary_label(pred_raw)
+        by_csv.setdefault(csv_path, []).append(
+            {
+                "model_slug": row.get("model_slug"),
+                "model_name": row.get("model_name"),
+                "pred_label": pred_raw,
+                "pred_class": row.get("pred_class"),
+                "true_label": row.get("true_label"),
+                "confidence": row.get("confidence"),
+                "correct": row.get("correct"),
+                "alzheimers_yes_no": _yes_no_from_binary(pred_bin),
+            }
+        )
+
+    out: List[Dict[str, Any]] = []
+    for csv_path in sorted(by_csv.keys()):
+        out.append(
+            {
+                "input_csv": csv_path,
+                "predictions": by_csv[csv_path],
+            }
+        )
+    return out
+
+
 def _build_user_explanatory_images(artifacts: Dict[str, str]) -> Dict[str, str]:
     keys = [
         "bn_overlay_png",
@@ -1065,6 +1105,7 @@ def run_upload_inference(
             "source": alzheimers_inference_payload.get("final_source"),
         },
         "model_predictions": _build_user_model_predictions(model_inference_payload),
+        "csv_model_trace": _build_user_csv_model_trace(model_inference_payload),
         "image_model_trace": _build_user_image_model_trace(model_inference_payload),
         "explanatory_images": _build_user_explanatory_images(artifacts_payload),
     }

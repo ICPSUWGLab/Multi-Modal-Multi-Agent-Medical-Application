@@ -12,3 +12,4 @@ pillow
 torch
 torchvision
 pytest
+httpx

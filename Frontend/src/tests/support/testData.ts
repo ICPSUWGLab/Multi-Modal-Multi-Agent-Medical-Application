@@ -18,6 +18,23 @@ export const sampleApiResponse: ApiResponse = {
       alzheimers_yes_no: "Yes",
     },
   ],
+  csv_model_trace: [
+    {
+      input_csv: "https://example.com/uploads/clinical.csv",
+      predictions: [
+        {
+          model_slug: "alzheimer_s_disease_dataset",
+          model_name: "alzheimer_s_disease_dataset.pkl",
+          pred_label: 1,
+          pred_class: "1",
+          true_label: 1,
+          confidence: 0.9123,
+          correct: 1,
+          alzheimers_yes_no: "yes",
+        },
+      ],
+    },
+  ],
   image_model_trace: [
     {
       input_image: "https://example.com/uploads/scan.png",

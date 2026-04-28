@@ -92,12 +92,38 @@ function buildRunSummaryReport(item: RunHistoryItem): string {
     });
   }
 
+  lines.push("CSV TEST RESULTS");
+  lines.push("-".repeat(16));
+  const csvModelTrace = item.result.csv_model_trace ?? [];
+  if (csvModelTrace.length === 0) {
+    lines.push("No CSV-specific test results returned.");
+  } else {
+    csvModelTrace.forEach((trace, index) => {
+      lines.push(`CSV ${index + 1}: ${trace.input_csv}`);
+      if (trace.predictions.length === 0) {
+        lines.push("  - No predictions returned.");
+      } else {
+        trace.predictions.forEach((pred) => {
+          lines.push(
+            `  - ${pred.model_name ?? pred.model_slug ?? "Unknown model"} | ` +
+              `Label: ${String(pred.pred_label ?? "Unavailable")} | ` +
+              `Class: ${pred.pred_class ?? "Unavailable"} | ` +
+              `True: ${String(pred.true_label ?? "Unavailable")} | ` +
+              `Confidence: ${formatConfidence(pred.confidence)}`
+          );
+        });
+      }
+      lines.push("");
+    });
+  }
+
   lines.push("IMAGE TEST RESULTS");
   lines.push("-".repeat(18));
-  if (item.result.image_model_trace.length === 0) {
+  const imageModelTrace = item.result.image_model_trace ?? [];
+  if (imageModelTrace.length === 0) {
     lines.push("No image-specific test results returned.");
   } else {
-    item.result.image_model_trace.forEach((trace, index) => {
+    imageModelTrace.forEach((trace, index) => {
       lines.push(`Image ${index + 1}: ${trace.input_image}`);
       if (trace.predictions.length === 0) {
         lines.push("  - No predictions returned.");

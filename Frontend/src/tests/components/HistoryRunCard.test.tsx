@@ -35,6 +35,21 @@ vi.mock("../../components/ModelPredictions", () => ({
   ),
 }));
 
+vi.mock("../../components/CsvModelTrace", () => ({
+  default: ({
+    traces,
+    onToggleSection,
+  }: {
+    traces: Array<{ input_csv: string }>;
+    onToggleSection: () => void;
+  }) => (
+    <div>
+      <span>CSV Trace: {traces.length}</span>
+      <button onClick={onToggleSection}>Toggle CSV Trace</button>
+    </div>
+  ),
+}));
+
 vi.mock("../../components/ImageModelTrace", () => ({
   default: ({
     traces,
@@ -111,6 +126,7 @@ describe("HistoryRunCard", () => {
     await waitFor(() => expect(downloadRunAsPdf).toHaveBeenCalledWith(sampleHistoryItem));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getByText("Toggle Predictions"));
+    fireEvent.click(screen.getByText("Toggle CSV Trace"));
     fireEvent.click(screen.getByText("Toggle Image Trace"));
     fireEvent.click(screen.getByText("Toggle Images"));
     fireEvent.click(screen.getByText("Download All Images"));
@@ -120,6 +136,7 @@ describe("HistoryRunCard", () => {
 
     expect(screen.getByText("clinical.csv")).toBeInTheDocument();
     expect(screen.getByText("scan.png")).toBeInTheDocument();
+    expect(screen.getByText("CSV Trace: 1")).toBeInTheDocument();
     expect(screen.getByText("Image Trace: 1")).toBeInTheDocument();
     expect(onDelete).toHaveBeenCalledWith("run-1");
     expect(downloadAllImages).toHaveBeenCalledWith(

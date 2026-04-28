@@ -13,6 +13,7 @@ The frontend is responsible for:
 - validating image uploads before submission
 - sending a multipart request to the backend at `POST /infer/upload`
 - rendering the returned diagnosis, model predictions, and explanatory images
+- rendering CSV-specific test results for each uploaded CSV
 - rendering image-specific test results for each uploaded image
 - letting users preview and download explanatory images
 - saving completed runs to browser local storage for later review on the History page
@@ -21,7 +22,7 @@ At a high level, the flow is:
 
 1. The user uploads CSVs and/or images on the Home page.
 2. The frontend validates inputs and posts them to the backend.
-3. The backend returns a JSON payload with diagnosis, model outputs, per-image test traces, and artifact image URLs.
+3. The backend returns a JSON payload with diagnosis, model outputs, per-CSV and per-image test traces, and artifact image URLs.
 4. The frontend renders those results and stores the run locally in the browser.
 
 ## Tech Stack
@@ -45,6 +46,7 @@ The Home page is the main inference workflow. It includes:
 - client-side image validation and confirmation checkbox
 - results summary card
 - model predictions card
+- CSV test results card
 - image test results card
 - explanatory images card with preview and download actions
 
@@ -132,6 +134,19 @@ type ApiResponse = {
     confidence?: number | null;
     alzheimers_yes_no?: string;
     input_path?: string;
+  }>;
+  csv_model_trace: Array<{
+    input_csv: string;
+    predictions: Array<{
+      model_slug?: string;
+      model_name?: string;
+      pred_label?: string | number | null;
+      pred_class?: string | null;
+      true_label?: string | number | null;
+      confidence?: number | null;
+      correct?: string | number | boolean | null;
+      alzheimers_yes_no?: string | null;
+    }>;
   }>;
   image_model_trace: Array<{
     input_image: string;

@@ -18,6 +18,21 @@ export const sampleApiResponse: ApiResponse = {
       alzheimers_yes_no: "Yes",
     },
   ],
+  image_model_trace: [
+    {
+      input_image: "https://example.com/uploads/scan.png",
+      predictions: [
+        {
+          model_slug: "alzheimer_mri_4_classes_dataset",
+          model_name: "alzheimer_mri_4_classes_dataset.pt",
+          pred_label: 1,
+          pred_class: "MildDemented",
+          confidence: 0.8123,
+          alzheimers_yes_no: "Yes",
+        },
+      ],
+    },
+  ],
   explanatory_images: {
     bn_overlay_png: "https://example.com/overlay.png",
   },

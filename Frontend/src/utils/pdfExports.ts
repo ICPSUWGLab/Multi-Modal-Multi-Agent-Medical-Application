@@ -76,7 +76,6 @@ export async function downloadRunAsPdf(item: RunHistoryItem): Promise<void> {
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
 
@@ -218,6 +217,71 @@ export async function downloadRunAsPdf(item: RunHistoryItem): Promise<void> {
         y
       );
       y += 8;
+    }
+  }
+
+  y = ensurePageSpace(doc, y, 30, margin);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("Image Test Results", margin, y);
+  y += 8;
+
+  if (item.result.image_model_trace.length === 0) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    doc.text("No image-specific test results returned.", margin, y);
+    y += 6;
+  } else {
+    for (const [index, trace] of item.result.image_model_trace.entries()) {
+      y = ensurePageSpace(doc, y, 24, margin);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      y = addWrappedText(
+        doc,
+        `Image ${index + 1}: ${trace.input_image}`,
+        margin,
+        y,
+        contentWidth
+      );
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      if (trace.predictions.length === 0) {
+        doc.text("No predictions returned.", margin + 4, y);
+        y += 6;
+      } else {
+        for (const pred of trace.predictions) {
+          y = ensurePageSpace(doc, y, 16, margin);
+          y = addWrappedText(
+            doc,
+            `Model: ${pred.model_name ?? pred.model_slug ?? "Unknown model"}`,
+            margin + 4,
+            y,
+            contentWidth - 4
+          );
+          doc.text(
+            `Label: ${String(pred.pred_label ?? "Unavailable")}`,
+            margin + 4,
+            y
+          );
+          y += 5;
+          doc.text(
+            `Class: ${pred.pred_class ?? "Unavailable"}`,
+            margin + 4,
+            y
+          );
+          y += 5;
+          doc.text(
+            `Confidence: ${formatConfidence(pred.confidence)}`,
+            margin + 4,
+            y
+          );
+          y += 7;
+        }
+      }
     }
   }
 

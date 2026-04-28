@@ -35,6 +35,30 @@ vi.mock("../../components/ModelPredictions", () => ({
   ),
 }));
 
+vi.mock("../../components/ImageModelTrace", () => ({
+  default: ({
+    traces,
+    onToggleSection,
+    onPreviewImage,
+  }: {
+    traces: Array<{ input_image: string }>;
+    onToggleSection: () => void;
+    onPreviewImage: (key: string, url: string) => void;
+  }) => (
+    <div>
+      <span>Image Trace: {traces.length}</span>
+      <button onClick={onToggleSection}>Toggle Image Trace</button>
+      <button
+        onClick={() =>
+          onPreviewImage("trace-image", "https://example.com/uploads/scan.png")
+        }
+      >
+        Preview Trace
+      </button>
+    </div>
+  ),
+}));
+
 vi.mock("../../components/ExplanatoryImages", () => ({
   default: ({
     images,
@@ -87,13 +111,16 @@ describe("HistoryRunCard", () => {
     await waitFor(() => expect(downloadRunAsPdf).toHaveBeenCalledWith(sampleHistoryItem));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getByText("Toggle Predictions"));
+    fireEvent.click(screen.getByText("Toggle Image Trace"));
     fireEvent.click(screen.getByText("Toggle Images"));
     fireEvent.click(screen.getByText("Download All Images"));
     fireEvent.click(screen.getByText("Download One Image"));
+    fireEvent.click(screen.getByText("Preview Trace"));
     fireEvent.click(screen.getByText("Preview One Image"));
 
     expect(screen.getByText("clinical.csv")).toBeInTheDocument();
     expect(screen.getByText("scan.png")).toBeInTheDocument();
+    expect(screen.getByText("Image Trace: 1")).toBeInTheDocument();
     expect(onDelete).toHaveBeenCalledWith("run-1");
     expect(downloadAllImages).toHaveBeenCalledWith(
       sampleHistoryItem.result.explanatory_images,
@@ -107,6 +134,10 @@ describe("HistoryRunCard", () => {
     expect(onPreviewImage).toHaveBeenCalledWith({
       key: "preview-key",
       url: "https://example.com/overlay.png",
+    });
+    expect(onPreviewImage).toHaveBeenCalledWith({
+      key: "trace-image",
+      url: "https://example.com/uploads/scan.png",
     });
   });
 

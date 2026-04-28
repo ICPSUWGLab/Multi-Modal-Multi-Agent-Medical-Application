@@ -84,6 +84,7 @@ Response includes:
 - `explanatory_images`
 
 `image_model_trace` groups predictions by uploaded image, and each image entry includes one prediction per discovered image model.
+When served through the API, `image_model_trace[].input_image` is converted into a browser-safe URL for the staged request image.
 
 Example response shape:
 
@@ -107,7 +108,7 @@ Example response shape:
   ],
   "image_model_trace": [
     {
-      "input_image": "artifacts/web_requests/req_.../inputs/img1_yes_img1.jpg",
+      "input_image": "http://127.0.0.1:8000/infer/inputs/req_.../inputs/img1_yes_img1.jpg",
       "predictions": [
         {
           "model_slug": "alzheimer_mri_4_classes_dataset",
@@ -143,6 +144,10 @@ Allowed keys:
 - `association_heatmap_png`
 - `cvar_distribution_png`
 - `cvar_by_model_png`
+
+### `GET /infer/inputs/{request_id}/{input_rel_path}`
+
+Serves a staged uploaded image from the request `inputs/` folder so the frontend can render image-specific result previews.
 
 ---
 

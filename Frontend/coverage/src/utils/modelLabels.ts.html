@@ -23,16 +23,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">92.68% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>41/41</span>
+                <span class='fraction'>38/41</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">16.66% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>12/12</span>
+                <span class='fraction'>1/6</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">92.68% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>41/41</span>
+                <span class='fraction'>38/41</span>
             </div>
         
             
@@ -141,27 +141,27 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span></td><td class="text"><pre class="prettyprint lang-js">type ModelPresentation = {
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span></td><td class="text"><pre class="prettyprint lang-js">type ModelPresentation = {
   label: string;
   description?: string;
 };
@@ -193,21 +193,21 @@ export function getModelPresentation(
   modelSlug?: string,
   modelName?: string
 ): ModelPresentation {
-  const normalizedSlug = (modelSlug ?? "").trim();
-  const normalizedName = (modelName ?? "")
+  const normalizedSlug = (<span class="branch-0 cbranch-no" title="branch not covered" >modelSlug ?? "").t</span>rim();
+  const normalizedName = (<span class="branch-0 cbranch-no" title="branch not covered" >modelName ?? "")</span>
     .replace(/\.(pkl|joblib|pt|pth)$/i, "")
     .trim();
 &nbsp;
   if (normalizedSlug &amp;&amp; MODEL_LABELS[normalizedSlug]) {
     return MODEL_LABELS[normalizedSlug];
-  }
+<span class="branch-0 cbranch-no" title="branch not covered" >  }</span>
 &nbsp;
-  if (normalizedName &amp;&amp; MODEL_LABELS[normalizedName]) {
-    return MODEL_LABELS[normalizedName];
-  }
+  if (normalizedName &amp;&amp; MODEL_LABELS[normalizedName]) <span class="branch-0 cbranch-no" title="branch not covered" >{</span>
+<span class="cstat-no" title="statement not covered" >    return MODEL_LABELS[normalizedName];</span>
+<span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
-  return {
-    label: modelName ?? modelSlug ?? "Unknown Model",
+<span class="cstat-no" title="statement not covered" >  return {</span>
+    label: modelName ?? <span class="branch-0 cbranch-no" title="branch not covered" >modelSlug ?? "Unknown Model",</span>
     description: "Model output returned by the backend.",
   };
 }</pre></td></tr></table></pre>
@@ -217,7 +217,7 @@ export function getModelPresentation(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-04-14T13:35:26.291Z
+                at 2026-04-21T22:03:09.913Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

@@ -18,11 +18,23 @@ const {
 }));
 
 function makeFileList(files: File[]): FileList {
-  return {
-    length: files.length,
+  const fileList = {
     item: (index: number) => files[index] ?? null,
-    ...files,
   } as FileList;
+
+  Object.defineProperty(fileList, "length", {
+    value: files.length,
+    enumerable: true,
+  });
+
+  files.forEach((file, index) => {
+    Object.defineProperty(fileList, index, {
+      value: file,
+      enumerable: true,
+    });
+  });
+
+  return fileList;
 }
 
 vi.mock("../../utils/historyStorage", () => ({
@@ -166,6 +178,30 @@ vi.mock("../../components/ModelPredictions", () => ({
     <div>
       <span>Predictions Count: {predictions.length}</span>
       <button onClick={onToggleSection}>Toggle Prediction Section</button>
+    </div>
+  ),
+}));
+
+vi.mock("../../components/ImageModelTrace", () => ({
+  default: ({
+    traces,
+    onToggleSection,
+    onPreviewImage,
+  }: {
+    traces: Array<{ input_image: string }>;
+    onToggleSection: () => void;
+    onPreviewImage: (key: string, url: string) => void;
+  }) => (
+    <div>
+      <span>Image Trace Count: {traces.length}</span>
+      <button onClick={onToggleSection}>Toggle Image Trace Section</button>
+      <button
+        onClick={() =>
+          onPreviewImage("trace-preview", "https://example.com/uploads/scan.png")
+        }
+      >
+        Preview Trace Image
+      </button>
     </div>
   ),
 }));
@@ -314,8 +350,10 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByText("Download From Modal"));
     fireEvent.click(screen.getByText("Close Image Modal"));
     fireEvent.click(screen.getByText("Toggle Prediction Section"));
+    fireEvent.click(screen.getByText("Toggle Image Trace Section"));
     fireEvent.click(screen.getByText("Toggle Image Section"));
     fireEvent.click(screen.getByText("Toggle Upload"));
+    fireEvent.click(screen.getByText("Preview Trace Image"));
 
     expect(fetchCall[0]).toBe("http://127.0.0.1:8000/infer/upload");
     expect(formData.get("person_id")).toBe("person-42");
@@ -323,6 +361,7 @@ describe("HomePage", () => {
     expect(formData.getAll("img")).toHaveLength(1);
     expect(screen.getByText("Result Person: person-123")).toBeInTheDocument();
     expect(screen.getByText("Warnings Count: 1")).toBeInTheDocument();
+    expect(screen.getByText("Image Trace Count: 1")).toBeInTheDocument();
     expect(downloadAllImages).toHaveBeenCalledWith(
       sampleApiResponse.explanatory_images,
       expect.any(Function)

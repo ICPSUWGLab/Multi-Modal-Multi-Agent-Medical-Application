@@ -8,11 +8,61 @@ type ModelPredictionsProps = {
   onToggleSection: () => void;
 };
 
+function normalizePredictionKey(prediction: ModelPrediction): string {
+  return [
+    prediction.model_slug ?? "",
+    prediction.model_name ?? "",
+    prediction.model_type ?? "",
+  ].join("::");
+}
+
+function getConfidenceValue(prediction: ModelPrediction): number {
+  return typeof prediction.confidence === "number"
+    ? prediction.confidence
+    : Number.NEGATIVE_INFINITY;
+}
+
+function buildCombinedPredictions(
+  predictions: ModelPrediction[]
+): ModelPrediction[] {
+  const orderedKeys: string[] = [];
+  const combined = new Map<string, ModelPrediction>();
+
+  for (const prediction of predictions) {
+    const key = normalizePredictionKey(prediction);
+    const nextPrediction: ModelPrediction = { ...prediction };
+
+    delete nextPrediction.input_path;
+
+    if (!combined.has(key)) {
+      orderedKeys.push(key);
+      combined.set(key, nextPrediction);
+      continue;
+    }
+
+    const existing = combined.get(key);
+    if (!existing) {
+      combined.set(key, nextPrediction);
+      continue;
+    }
+
+    if (getConfidenceValue(nextPrediction) > getConfidenceValue(existing)) {
+      combined.set(key, nextPrediction);
+    }
+  }
+
+  return orderedKeys
+    .map((key) => combined.get(key))
+    .filter((prediction): prediction is ModelPrediction => Boolean(prediction));
+}
+
 function ModelPredictions({
   predictions,
   showPredictionsSection,
   onToggleSection,
 }: ModelPredictionsProps) {
+  const combinedPredictions = buildCombinedPredictions(predictions);
+
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-4">
@@ -21,7 +71,7 @@ function ModelPredictions({
             Model Predictions
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            Individual model outputs returned by the backend.
+            Combined model outputs across the submitted inputs.
           </p>
         </div>
 
@@ -32,14 +82,14 @@ function ModelPredictions({
       </div>
 
       {showPredictionsSection &&
-        (predictions.length === 0 ? (
+        (combinedPredictions.length === 0 ? (
           <div className="mt-6 rounded-2xl bg-slate-50 p-6 text-sm text-slate-600">
             No model predictions returned.
           </div>
         ) : (
           <div className="mt-6 max-h-[32rem] overflow-y-auto pr-2">
             <div className="space-y-4">
-              {predictions.map((pred, index) => {
+              {combinedPredictions.map((pred, index) => {
                 const presentation = getModelPresentation(
                   pred.model_slug,
                   pred.model_name

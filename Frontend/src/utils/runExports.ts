@@ -92,6 +92,29 @@ function buildRunSummaryReport(item: RunHistoryItem): string {
     });
   }
 
+  lines.push("IMAGE TEST RESULTS");
+  lines.push("-".repeat(18));
+  if (item.result.image_model_trace.length === 0) {
+    lines.push("No image-specific test results returned.");
+  } else {
+    item.result.image_model_trace.forEach((trace, index) => {
+      lines.push(`Image ${index + 1}: ${trace.input_image}`);
+      if (trace.predictions.length === 0) {
+        lines.push("  - No predictions returned.");
+      } else {
+        trace.predictions.forEach((pred) => {
+          lines.push(
+            `  - ${pred.model_name ?? pred.model_slug ?? "Unknown model"} | ` +
+              `Label: ${String(pred.pred_label ?? "Unavailable")} | ` +
+              `Class: ${pred.pred_class ?? "Unavailable"} | ` +
+              `Confidence: ${formatConfidence(pred.confidence)}`
+          );
+        });
+      }
+      lines.push("");
+    });
+  }
+
   lines.push("EXPLANATORY IMAGES");
   lines.push("-".repeat(18));
   const imageEntries = Object.entries(item.result.explanatory_images);

@@ -47,6 +47,15 @@ describe("ModelPredictions", () => {
             alzheimers_yes_no: "Yes",
           },
           {
+            model_slug: "alzheimer_mri_4_classes_dataset",
+            model_name: "MRI Model.pkl",
+            model_type: "image",
+            pred_label: "Less confident duplicate",
+            confidence: 0.4,
+            alzheimers_yes_no: "Yes",
+            input_path: "https://example.com/uploads/scan-2.png",
+          },
+          {
             model_name: "FallbackModel",
             pred_label: null,
             confidence: null,
@@ -58,6 +67,10 @@ describe("ModelPredictions", () => {
     );
 
     expect(screen.getByText("MRI Classification Model")).toBeInTheDocument();
+    expect(screen.getByText("Positive")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Less confident duplicate")
+    ).not.toBeInTheDocument();
     expect(screen.getAllByText("FallbackModel")).toHaveLength(2);
     expect(screen.getAllByText("Unavailable")).toHaveLength(3);
     expect(screen.getByText("Unknown")).toBeInTheDocument();

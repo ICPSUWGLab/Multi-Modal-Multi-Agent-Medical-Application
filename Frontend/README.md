@@ -1,121 +1,171 @@
 # Frontend Web Application
 
-This folder contains the React frontend for the Alzheimer's inference web application. It provides a browser-based interface for uploading CSV and image inputs, running inference through the backend API, reviewing model-level predictions, viewing generated explanatory images, and browsing previously saved runs.
+This folder contains the React frontend for the Alzheimer's inference web application. It is the browser client that accepts uploaded CSV and image inputs, sends them to the backend inference API, renders the returned diagnosis and model outputs, displays generated artifact images, and stores completed runs in browser history for later review.
 
 The app is built with React, TypeScript, Vite, Tailwind CSS, and React Router.
 
-## What The Frontend Does
+## Purpose
 
 The frontend is responsible for:
 
-- collecting one or more CSV files and/or brain scan image files from the user
-- optionally accepting a `person_id`
-- validating image uploads before submission
-- sending a multipart request to the backend at `POST /infer/upload`
-- rendering the returned diagnosis, model predictions, and explanatory images
-- rendering CSV-specific test results for each uploaded CSV
-- rendering image-specific test results for each uploaded image
-- letting users preview and download explanatory images
-- saving completed runs to browser local storage for later review on the History page
+- collecting one or more CSV files and/or image files from the user
+- accepting an optional `person_id`
+- validating uploaded image files before submission
+- sending a multipart request to `POST /infer/upload`
+- rendering diagnosis, per-model predictions, CSV test traces, image test traces, and explanatory images
+- allowing artifact preview and download
+- saving completed runs to browser `localStorage`
+- re-rendering saved runs on the History page
 
-At a high level, the flow is:
+This means the frontend is mostly a thin orchestration and presentation layer. The backend performs the actual model discovery, scoring, artifact generation, and diagnosis aggregation.
 
-1. The user uploads CSVs and/or images on the Home page.
-2. The frontend validates inputs and posts them to the backend.
-3. The backend returns a JSON payload with diagnosis, model outputs, per-CSV and per-image test traces, and artifact image URLs.
-4. The frontend renders those results and stores the run locally in the browser.
+## Pages
 
-## Tech Stack
+### Home
 
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- Vitest + Testing Library
-- jsPDF for export helpers
+The Home page is the main workflow. It lets the user:
 
-## Application Pages
+- upload CSV files
+- upload image files
+- preview uploaded images before submission
+- review client-side validation warnings or errors
+- confirm that uploaded images are intended MRI or brain-scan inputs
+- run inference
+- inspect results grouped into sections
 
-### Home Page
-
-The Home page is the main inference workflow. It includes:
-
-- upload inputs panel for CSV and image files
-- optional `person_id` input
-- client-side image validation and confirmation checkbox
-- results summary card
-- model predictions card
-- CSV test results card
-- image test results card
-- explanatory images card with preview and download actions
-
-Main file:
+Main files:
 
 - [src/pages/HomePage.tsx](src/pages/HomePage.tsx)
+- [src/components/UploadPanel.tsx](src/components/UploadPanel.tsx)
 
-### History Page
+### History
 
-The History page shows runs saved in browser local storage. This is local to the current browser and machine; it is not persisted by the backend.
+The History page shows completed runs saved in browser storage on the current machine and in the current browser profile. It lets the user:
+
+- review previous runs
+- expand saved runs to re-open model results
+- preview and download returned images again
+- download a PDF report for a saved run
+- delete one run or clear all saved history
+
+Main files:
+
+- [src/pages/HistoryPage.tsx](src/pages/HistoryPage.tsx)
+- [src/components/HistoryRunCard.tsx](src/components/HistoryRunCard.tsx)
+
+## End-To-End Workflow
+
+The current implementation works like this:
+
+1. The user selects any combination of CSV files and image files on the Home page.
+2. The frontend validates image uploads in the browser with `validateUploadedImages()` from [src/utils/imageValidation.ts](src/utils/imageValidation.ts).
+3. If images were selected, the user must explicitly confirm they are intended MRI or brain-scan inputs.
+4. The frontend builds a `FormData` payload:
+   - each CSV file is appended under the `csv` field
+   - each image file is appended under the `img` field
+   - `person_id` is appended only if the user provided one
+5. The frontend sends that payload to `POST http://127.0.0.1:8000/infer/upload`.
+6. The backend stages the request, discovers available models, runs the pipeline, generates artifacts, and returns a JSON response.
+7. The frontend renders the response in separate UI sections:
+   - diagnosis summary
+   - combined model predictions
+   - CSV test results
+   - image test results
+   - explanatory images
+8. The full response, plus the original uploaded filenames and timestamp, is saved to browser history with `saveRunToHistory()` from [src/utils/historyStorage.ts](src/utils/historyStorage.ts).
+
+## How Results Are Rendered
+
+### Diagnosis Summary
+
+[src/components/ResultsSummary.tsx](src/components/ResultsSummary.tsx) shows:
+
+- resolved `person_id`
+- top-level diagnosis yes or no label
+- binary diagnosis value
+- diagnosis source returned by the backend
+- warning messages if the response looks suspicious
+
+Suspicion warnings are built by `buildSuspiciousResultWarnings()` in [src/utils/imageValidation.ts](src/utils/imageValidation.ts). These warnings are UI guidance only; they do not change backend results.
+
+### Combined Model Predictions
+
+[src/components/ModelPredictions.tsx](src/components/ModelPredictions.tsx) renders the top-level `model_predictions` array. Before rendering, it combines duplicate model entries by:
+
+- building a key from `model_slug`, `model_name`, and `model_type`
+- removing `input_path`
+- keeping the highest-confidence prediction for each key
+
+This means the summary card is intentionally model-centric, not file-centric.
+
+### CSV Test Results
+
+[src/components/CsvModelTrace.tsx](src/components/CsvModelTrace.tsx) renders `csv_model_trace`, grouped by `input_csv`. Each entry shows:
+
+- the CSV file or backend-served CSV URL
+- all tabular-model predictions attached to that CSV
+- predicted label and class
+- true label when available
+- confidence
+- correctness when available
+- derived Alzheimer's yes or no mapping when possible
+
+### Image Test Results
+
+[src/components/ImageModelTrace.tsx](src/components/ImageModelTrace.tsx) renders `image_model_trace`, grouped by `input_image`. Each entry shows:
+
+- the uploaded image preview
+- all image-model predictions attached to that image
+- predicted label and class
+- confidence
+- derived Alzheimer's yes or no mapping when possible
+
+Each image can also be opened in the shared modal defined in [src/components/ImageModal.tsx](src/components/ImageModal.tsx).
+
+### Explanatory Images And Artifacts
+
+[src/components/ExplanatoryImages.tsx](src/components/ExplanatoryImages.tsx) renders the backend `explanatory_images` object, which is a dynamic `Record<string, string>`.
+
+The frontend currently has built-in labels and descriptions for these artifact keys:
+
+- `bn_overlay_png`
+- `bn_structure_png`
+- `association_heatmap_png`
+- `cvar_distribution_png`
+- `cvar_by_model_png`
+
+If the backend returns one of those keys, the UI shows a friendly title and explanation. If the backend returns a different artifact key, the frontend still renders it, but falls back to:
+
+- the raw key as the title
+- a generic description saying it was generated by the backend
 
 Users can:
 
-- review past runs
-- re-open image previews
-- export or download from saved results
-- delete individual runs
-- clear the full local history
+- preview each artifact in the modal
+- download one artifact at a time
+- download all artifact images sequentially
 
-Main file:
+### Saved History
 
-- [src/pages/HistoryPage.tsx](src/pages/HistoryPage.tsx)
+The History page stores and re-renders the entire response payload in `localStorage` under the key `alzheimers-inference-history`.
 
-## Important Files And Folders
+Each saved run contains:
 
-```text
-Frontend/
-  public/                    Static assets
-  src/
-    components/              Reusable UI pieces
-    pages/                   Route-level pages
-    tests/                   Unit and component tests
-    types/                   Shared TypeScript types for API/history data
-    utils/                   Helpers for history, exports, validation, labels
-    App.tsx                  App shell and routes
-    main.tsx                 React entry point
-  package.json               Scripts and dependencies
-  vite.config.ts             Vite configuration
-```
+- a generated local history `id`
+- creation timestamp
+- the entered `personIdInput`
+- original CSV filenames
+- original image filenames
+- the full API response
 
-Some especially useful files:
+Important caveat:
 
-- [src/App.tsx](src/App.tsx): app routes and page shell
-- [src/components/UploadPanel.tsx](src/components/UploadPanel.tsx): upload form UI
-- [src/components/ModelPredictions.tsx](src/components/ModelPredictions.tsx): renders per-model prediction cards
-- [src/components/ExplanatoryImages.tsx](src/components/ExplanatoryImages.tsx): explanatory image gallery and downloads
-- [src/types/api.ts](src/types/api.ts): expected backend response shape
-- [src/utils/modelLabels.ts](src/utils/modelLabels.ts): friendly labels and descriptions for known model slugs
-- [src/utils/historyStorage.ts](src/utils/historyStorage.ts): local storage persistence
+- history stores backend image URLs, not the image bytes themselves
+- if the backend server is unavailable later, some saved image previews or downloads may fail even though the run metadata is still present
 
-## Backend Contract
+## API Contract
 
-The frontend currently posts to a backend running at:
-
-```ts
-http://127.0.0.1:8000
-```
-
-That base URL is currently hardcoded in:
-
-- [src/pages/HomePage.tsx](src/pages/HomePage.tsx)
-
-The request is sent to:
-
-```text
-POST /infer/upload
-```
-
-The frontend expects a response shaped like:
+The frontend expects a response shaped like this:
 
 ```ts
 type ApiResponse = {
@@ -163,20 +213,70 @@ type ApiResponse = {
 };
 ```
 
-Relevant backend files in the repo:
+Frontend type definitions live in [src/types/api.ts](src/types/api.ts).
+
+Relevant backend files:
 
 - [../api/web_inference_api.py](../api/web_inference_api.py)
 - [../pipeline/web_inference_orchestrator.py](../pipeline/web_inference_orchestrator.py)
 
-## How To Run The Frontend
+## Backend Interaction Details
+
+The frontend currently hardcodes the backend base URL in [src/pages/HomePage.tsx](src/pages/HomePage.tsx):
+
+```ts
+const API_BASE_URL = "http://127.0.0.1:8000";
+```
+
+The backend performs a few transformations that matter to the frontend:
+
+- explanatory artifact paths are mapped to absolute API URLs
+- image trace input paths are mapped to downloadable URLs when they came from uploaded request files
+- CSV trace input paths are also mapped to downloadable URLs
+
+That mapping is performed in [../api/web_inference_api.py](../api/web_inference_api.py), so the frontend can render and download backend-generated assets without understanding the server's filesystem layout.
+
+## Project Structure
+
+```text
+Frontend/
+  public/                    Static assets
+  src/
+    assets/                  Images used by the UI
+    components/              Reusable result and layout components
+    pages/                   Route-level screens
+    tests/                   Unit and component tests
+    types/                   Shared API and history types
+    utils/                   Validation, storage, download, and export helpers
+    App.tsx                  App routes and shell
+    main.tsx                 React entry point
+    index.css                Global Tailwind-driven styling
+  package.json               Scripts and dependencies
+  vite.config.ts             Vite configuration
+```
+
+Especially useful files:
+
+- [src/App.tsx](src/App.tsx): route wiring for Home and History
+- [src/pages/HomePage.tsx](src/pages/HomePage.tsx): upload, submit, render, and save flow
+- [src/pages/HistoryPage.tsx](src/pages/HistoryPage.tsx): saved-run history workflow
+- [src/components/ModelPredictions.tsx](src/components/ModelPredictions.tsx): combined model summary rendering
+- [src/components/CsvModelTrace.tsx](src/components/CsvModelTrace.tsx): per-CSV trace rendering
+- [src/components/ImageModelTrace.tsx](src/components/ImageModelTrace.tsx): per-image trace rendering
+- [src/components/ExplanatoryImages.tsx](src/components/ExplanatoryImages.tsx): artifact gallery
+- [src/utils/modelLabels.ts](src/utils/modelLabels.ts): model label and description mapping
+- [src/utils/historyStorage.ts](src/utils/historyStorage.ts): browser persistence helpers
+- [src/utils/pdfExports.ts](src/utils/pdfExports.ts): saved-run PDF export
+
+## Running The Frontend
 
 ### Prerequisites
 
-- Node.js installed
-- npm installed
-- the backend API running locally on `127.0.0.1:8000`
+- Node.js
+- npm
+- the backend API running on `127.0.0.1:8000`
 
-### Install Dependencies
+### Install
 
 From the `Frontend` folder:
 
@@ -184,37 +284,33 @@ From the `Frontend` folder:
 npm install
 ```
 
-### Start The Development Server
+### Start Development
 
 ```powershell
 npm run dev
 ```
 
-Vite will start a local dev server, typically at:
+Vite typically serves the app at `http://localhost:5173`.
 
-```text
-http://localhost:5173
-```
-
-### Build For Production
+### Build
 
 ```powershell
 npm run build
 ```
 
-### Preview A Production Build
+### Preview The Production Build
 
 ```powershell
 npm run preview
 ```
 
-### Run Linting
+### Lint
 
 ```powershell
 npm run lint
 ```
 
-### Run Tests
+### Test
 
 ```powershell
 npm run test
@@ -226,123 +322,131 @@ Watch mode:
 npm run test:watch
 ```
 
-## How To Run The Full App Locally
+## Running The Full Stack Locally
 
-From the repository root, start the backend first. The current root README shows the backend command:
+From the repository root, start the backend first:
 
 ```powershell
 python -m api.web_inference_api --host 127.0.0.1 --port 8000 --python .\.venv\Scripts\python.exe
 ```
 
-Then in a second terminal:
+Then start the frontend in a second terminal:
 
 ```powershell
 cd Frontend
 npm run dev
 ```
 
-Once both services are running:
+Once both are running:
 
-1. Open the frontend in your browser.
-2. Upload at least one CSV or image file.
-3. Submit the form.
-4. Review the diagnosis, model outputs, and explanatory images.
-5. Visit `/history` to review runs saved in local storage.
+1. Open the frontend in the browser.
+2. Upload at least one CSV file or image file.
+3. Run inference.
+4. Review diagnosis, traces, and explanatory images.
+5. Open `/history` to review saved runs.
 
-## Current Frontend Features
+## How To Add More Prediction Models
 
-- Upload CSV and image files in one request
-- Optional person ID field
-- Client-side image validation and warning/error display
-- Image preview modal
-- Download one explanatory image or all explanatory images
-- Render friendly names for known backend models
-- Save completed runs in local browser history
-- View and manage saved history
+Adding a model is mostly a backend task. The frontend is already designed to render dynamic model output, so in many cases only light UI cleanup is needed.
 
-## Known Model Labels In The UI
+### 1. Add The Model Artifact To The Backend Model Directory
 
-The frontend maps certain backend model slugs to user-friendly labels and descriptions in [src/utils/modelLabels.ts](src/utils/modelLabels.ts).
+Model discovery is handled in `pipeline/web_inference_orchestrator.py` by `_discover_model_catalog()`.
 
-Current known mappings include:
+The backend currently discovers:
 
-- `alzheimer_mri_4_classes_dataset`
-- `alzheimer_s_disease_dataset`
-- `alzheimer_s_disease_multiclass_images_dataset`
-- `alzheimers_prediction_dataset_global`
+- tabular models with `.pkl` or `.joblib`
+- image models with `.pt` or `.pth`
 
-If a new model slug is returned by the backend and is not listed there yet, the frontend will still render it, but it will fall back to a generic label based on the model name or slug.
+It searches:
 
-## How To Add More Models
+- files directly under the configured `models` directory
+- files one directory level below `models`
 
-There are two parts to adding a new model:
+The frontend never loads model files directly. It only consumes the backend response.
 
-1. make the backend discover and return the new model
-2. optionally improve how the frontend presents that model
+### 2. Understand How The Backend Creates Model Slugs
 
-### Backend: Add The Model Artifact
+The slug is derived from the model filename by `_guess_slug_from_model_path()`.
 
-The backend discovers model files automatically from the configured `models` directory. In the current code, these file types are recognized:
-
-- tabular models: `.pkl`, `.joblib`
-- image models: `.pt`, `.pth`
-
-Discovery logic lives in:
-
-- [../pipeline/web_inference_orchestrator.py](../pipeline/web_inference_orchestrator.py)
-- [../pipeline/make_person_csv.py](../pipeline/make_person_csv.py)
-
-The slug used by the frontend and backend is inferred from the model filename. For example, a model file named:
+Example:
 
 ```text
-my_new_model.pkl
+models/my_new_model_full.pkl
 ```
 
-will produce a slug similar to:
+becomes a slug similar to:
 
 ```text
 my_new_model
 ```
 
-### Backend: Make Sure Inputs Can Be Assigned Correctly
+That slug is important because:
 
-For a new tabular model:
+- it appears in `model_predictions`
+- it is used for friendly frontend labels
+- some backend diagnosis logic depends on specific slugs
 
-- the backend tries to match uploaded CSVs to the model by comparing CSV columns against the model's expected feature columns
-- if the model artifact exposes feature names, the orchestrator can usually assign CSV uploads automatically
+### 3. Make Sure New Tabular Models Can Match Uploaded CSV Files
 
-For a new image model:
+For tabular models, the backend tries to assign uploaded CSV files to discovered model slugs by comparing CSV columns against the model's expected feature columns.
 
-- the backend assigns uploaded images across discovered image model slugs
-- image assignment is currently positional across available image models
+That matching is driven by:
 
-If your new model needs special routing or custom matching rules, you will likely need to update the backend orchestration logic.
+- `_load_tabular_expected_by_slug()`
+- `_assign_csv_uploads_to_slugs()`
 
-### Backend: Make Sure The API Returns It
+Best results happen when the saved model exposes `feature_names_in_` or equivalent feature metadata that the loader can inspect.
 
-The frontend does not need custom code to render an extra returned prediction as long as the backend includes it in `model_predictions`.
+Important input rule:
 
-That payload is built in:
+- uploaded CSV files must contain exactly one row
 
-- [../pipeline/web_inference_orchestrator.py](../pipeline/web_inference_orchestrator.py)
+If a CSV does not already contain a recognized ID column, the backend normalizes it and injects `PatientID`.
 
-The frontend will display any returned model prediction card using the `model_slug`, `model_name`, `model_type`, `pred_label`, and `confidence` fields.
+### 4. Understand Current Image Routing Behavior
 
-### Important Diagnosis Caveat
+For image models, the backend currently assigns every uploaded image to every discovered image-model slug through `_assign_image_uploads_to_slugs()`.
 
-Adding a model to the backend does not automatically make it part of the top-level diagnosis shown in the summary.
+That means:
 
-Right now, the final diagnosis logic in the backend is derived from a specific set of tabular model slugs, with Bayesian-network fallback logic. That behavior is implemented in `pipeline/web_inference_orchestrator.py` inside the diagnosis aggregation code.
+- the frontend will display image predictions for each returned image-model result
+- there is no frontend-side image-to-model routing logic
+- if you need selective routing, modality-specific routing, or per-model input filtering, that change belongs in the backend orchestrator
 
-So if you want a new model to influence the final diagnosis, you may need to update backend aggregation logic in addition to adding the model file itself.
+### 5. Make Sure The Backend Returns Prediction Rows
 
-### Frontend: Add A Friendly Label And Description
+The frontend depends on the backend producing model inference rows that can be transformed into:
 
-If you want the new model to display with a polished title and short explanation in the UI, update:
+- `model_predictions`
+- `csv_model_trace`
+- `image_model_trace`
 
-- [src/utils/modelLabels.ts](src/utils/modelLabels.ts)
+Those user-facing payloads are built by:
 
-Add a new entry to `MODEL_LABELS`, for example:
+- `_build_user_model_predictions()`
+- `_build_user_csv_model_trace()`
+- `_build_user_image_model_trace()`
+
+As long as your new model appears in the backend inference rows with the expected fields such as `model_slug`, `model_name`, `model_type`, `pred_label`, and `confidence`, the frontend will render it automatically.
+
+### 6. If You Want The New Model To Affect The Final Diagnosis, Update Backend Aggregation
+
+This is the most important caveat.
+
+The top-level diagnosis in the current backend is not computed from every discovered model. It is derived in `_derive_alzheimers_inference()` and currently prioritizes:
+
+- hardcoded tabular votes from `alzheimer_s_disease_dataset`
+- hardcoded tabular votes from `alzheimers_prediction_dataset_global`
+- Bayesian network fallback if tabular voting is unavailable
+
+So adding a new model file alone will not make that model influence the summary diagnosis unless you update the backend aggregation rules.
+
+### 7. Add Friendly Frontend Labels For Better UX
+
+If the backend returns a new slug, the frontend still works without any code changes. However, it will fall back to a generic label.
+
+To improve presentation, add a mapping in [src/utils/modelLabels.ts](src/utils/modelLabels.ts):
 
 ```ts
 const MODEL_LABELS: Record<string, { label: string; description?: string }> = {
@@ -353,90 +457,75 @@ const MODEL_LABELS: Record<string, { label: string; description?: string }> = {
 };
 ```
 
-Once that is added, the new model will show a better display label in the `ModelPredictions` component.
+This improves both:
 
-### Frontend: Update Types If The API Shape Changes
+- top-level model prediction cards
+- per-CSV and per-image trace cards
 
-If the backend starts returning new fields on each prediction or changes the overall response shape, update:
+### 8. Update Artifact Descriptions If The Backend Adds New Image Outputs
+
+If a new model or pipeline step produces additional artifact images, the frontend will still render them automatically if they arrive in `explanatory_images`.
+
+To give them polished titles and explanations, extend the `imageDescriptions` map in [src/components/ExplanatoryImages.tsx](src/components/ExplanatoryImages.tsx).
+
+### 9. Update Types If The Response Shape Changes
+
+If the backend adds new fields or changes the response contract, update:
 
 - [src/types/api.ts](src/types/api.ts)
 
-Then update any affected rendering logic in the relevant components.
+Then update the affected components to render the new data.
 
-## Extending The Frontend
+## Reuse And Customization Notes
 
-Some common extension points:
+If someone wants to reuse this frontend in another project, these are the main adaptation points:
 
-### Add A New Result Section
+- move the hardcoded backend URL to `import.meta.env.VITE_API_BASE_URL`
+- update `src/utils/modelLabels.ts` for the model catalog used by the new backend
+- update `src/components/ExplanatoryImages.tsx` for any new artifact types
+- update `src/types/api.ts` if the backend response contract differs
+- add or change routes in [src/App.tsx](src/App.tsx) if the workflow needs more pages
+- extend [src/utils/imageValidation.ts](src/utils/imageValidation.ts) if stricter upload rules are required
 
-If the backend returns more result data, you can:
+## Testing
 
-1. extend `ApiResponse` in `src/types/api.ts`
-2. pass the new data through `HomePage.tsx`
-3. render it in a new component under `src/components/`
+Tests live under [src/tests/](src/tests/).
 
-### Change The Backend URL
+The project includes coverage for:
 
-Right now the backend URL is hardcoded in `HomePage.tsx`. If you deploy the frontend separately from the backend, a good next improvement would be moving this to a Vite environment variable such as `import.meta.env.VITE_API_BASE_URL`.
-
-### Add More Routes
-
-Routes are defined in:
-
-- [src/App.tsx](src/App.tsx)
-
-To add a page:
-
-1. create a component in `src/pages/`
-2. add a `<Route />` in `App.tsx`
-3. update the navbar if navigation should expose it
-
-### Add More Validation
-
-Upload validation is handled in:
-
-- [src/utils/imageValidation.ts](src/utils/imageValidation.ts)
-
-If you want stricter client-side checks, this is the right place to extend.
-
-## Testing Notes
-
-The project includes tests for:
-
-- page rendering
-- upload and results UI behavior
+- app and route rendering
+- upload workflow behavior
 - history behavior
 - image modal behavior
-- utility helpers
+- model label helpers
+- image validation
+- download helpers
+- PDF export helpers
 
-Tests live under:
-
-- [src/tests/](src/tests/)
-
-If you add new UI behavior or change the API shape, updating or extending tests alongside the change is a good idea.
+If you change the response contract or add new sections, updating tests alongside the UI is recommended.
 
 ## Troubleshooting
 
-### The frontend loads but requests fail
+### The frontend loads but inference requests fail
 
-Check that the backend API is running on `http://127.0.0.1:8000`. The frontend currently expects that exact address.
+Check that the backend API is running on `http://127.0.0.1:8000`, because that value is currently hardcoded in `HomePage.tsx`.
 
-### A new backend model appears with an ugly or generic name
+### A new model appears with a generic name
 
-Add a friendly mapping in `src/utils/modelLabels.ts`.
+Add a friendly label and description in `src/utils/modelLabels.ts`.
 
-### A new backend model does not affect the diagnosis summary
+### A new model returns predictions but does not change the diagnosis summary
 
-That is expected unless the backend diagnosis aggregation logic is updated to include it.
+This is expected unless backend diagnosis aggregation is updated in `_derive_alzheimers_inference()`.
 
-### History is missing after refresh or on another machine
+### Saved runs are present but some images no longer open
 
-History is stored in browser local storage, not in the backend database or server filesystem.
+History stores URLs to backend-served files. If those request-scoped files are no longer available or the backend is offline, image preview and download can fail even though the run record still exists in `localStorage`.
 
 ## Summary
 
-This frontend is a thin but feature-rich client for the inference backend. Most backend model additions do not require major frontend changes because the UI already renders dynamic `model_predictions`. In practice, the most common frontend follow-up when adding a model is simply:
+This frontend is reusable because it already renders dynamic model predictions, dynamic per-input traces, and dynamic explanatory artifacts from the backend response contract. In practice, reusing it for a similar inference system usually means:
 
-1. ensure the backend returns the model in `model_predictions`
-2. add a friendly entry in `src/utils/modelLabels.ts`
-3. update types or UI only if the response contract changes
+1. keep the response shape compatible
+2. adjust labels and artifact descriptions
+3. update backend aggregation rules only if new models should change the top-level diagnosis
